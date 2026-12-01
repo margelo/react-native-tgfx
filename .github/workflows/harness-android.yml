@@ -13,6 +13,7 @@ on:
       - 'apps/example/**'
       - 'patches/**'
       - 'scripts/tgfx-prebuilt.sh'
+      - 'scripts/sync-core.mjs'
       - 'scripts/harness-retry.sh'
       - 'package.json'
       - 'bun.lock'
@@ -23,6 +24,7 @@ on:
       - 'apps/example/**'
       - 'patches/**'
       - 'scripts/tgfx-prebuilt.sh'
+      - 'scripts/sync-core.mjs'
       - 'scripts/harness-retry.sh'
       - 'package.json'
       - 'bun.lock'
@@ -74,7 +76,7 @@ jobs:
 
       - name: Resolve the pinned tgfx commit
         id: tgfx
-        run: echo "sha=$(git ls-tree HEAD -- packages/react-native-tgfx/cpp/third_party/tgfx | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(git ls-tree HEAD -- packages/tgfx-core/cpp/third_party/tgfx | awk '{print $3}')" >> "$GITHUB_OUTPUT"
 
       # R2 only has prebuilts someone uploaded, so keep what the source build
       # below makes: the first run for a submodule commit builds, later ones
@@ -84,9 +86,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            packages/react-native-tgfx/android/libs-vulkan
-            packages/react-native-tgfx/cpp/third_party/tgfx/include
-          key: tgfx-android-vulkan-x86_64-${{ steps.tgfx.outputs.sha }}-${{ hashFiles('packages/react-native-tgfx/scripts/build-tgfx-android.sh') }}
+            packages/tgfx-core/android/libs-vulkan
+            packages/tgfx-core/cpp/third_party/tgfx/include
+          key: tgfx-android-vulkan-x86_64-${{ steps.tgfx.outputs.sha }}-${{ hashFiles('packages/tgfx-core/scripts/build-tgfx-android.sh') }}
 
       # Keyed by the submodule's pinned commit, so a PR that bumps tgfx misses
       # and builds it from source below.
@@ -102,13 +104,16 @@ jobs:
           # The fork has no LFS objects; Tencent/tgfx serves the same OIDs.
           GIT_LFS_SKIP_SMUDGE: 1
         run: |
-          git submodule update --init --recursive packages/react-native-tgfx/cpp/third_party/tgfx
-          (cd packages/react-native-tgfx/cpp/third_party/tgfx &&
+          git submodule update --init --recursive packages/tgfx-core/cpp/third_party/tgfx
+          (cd packages/tgfx-core/cpp/third_party/tgfx &&
             git config lfs.url https://github.com/Tencent/tgfx.git/info/lfs &&
             ./install_tools.sh && ./sync_deps.sh)
           # NDK 29's clang rejects tgfx's vendored highway, so pin RN's NDK.
           (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" > /dev/null
-          TGFX_BACKENDS=vulkan VULKAN_ABIS=x86_64 bash packages/react-native-tgfx/scripts/build-tgfx-android.sh
+          TGFX_BACKENDS=vulkan VULKAN_ABIS=x86_64 bash packages/tgfx-core/scripts/build-tgfx-android.sh
+
+      - name: Copy tgfx-core into the packages
+        run: bun run sync-core
 
       - name: Setup JDK 17
         uses: actions/setup-java@v6

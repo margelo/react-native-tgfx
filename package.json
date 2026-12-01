@@ -12,7 +12,9 @@
     "example": "bun --cwd apps/example",
     "lint-cpp": "bash scripts/clang-format.sh",
     "release": "bash scripts/release.sh",
-    "bootstrap": "bash scripts/tgfx-prebuilt.sh"
+    "bootstrap": "bash scripts/tgfx-prebuilt.sh && node scripts/sync-core.mjs",
+    "sync-core": "node scripts/sync-core.mjs",
+    "postinstall": "node scripts/sync-core.mjs"
   },
   "devDependencies": {
     "@release-it/bumper": "^8.0.1",

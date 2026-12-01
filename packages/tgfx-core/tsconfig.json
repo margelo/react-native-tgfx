@@ -1,0 +1,33 @@
+{
+  "extends": "../react-native-tgfx/tsconfig.json",
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/testing"
+  ],
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "rootDir": "..",
+    "paths": {
+      "#tgfx/nitro": [
+        "../react-native-tgfx/src/platform/nitro.ts"
+      ],
+      "#tgfx/assets": [
+        "../react-native-tgfx/src/platform/assets.ts"
+      ],
+      "#tgfx/reanimated": [
+        "../react-native-tgfx/src/reanimated/peer.ts"
+      ],
+      "#tgfx/view": [
+        "../react-native-tgfx/src/views/CanvasView.tsx"
+      ],
+      "#nitro/*": [
+        "../react-native-tgfx/nitrogen/generated/shared/javascript/*.d.cts"
+      ]
+    }
+  }
+}

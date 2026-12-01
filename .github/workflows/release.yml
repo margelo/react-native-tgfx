@@ -34,11 +34,11 @@ jobs:
       matrix:
         include:
           - platform: ios
-            libs: packages/react-native-tgfx/ios/libs
+            libs: packages/tgfx-core/ios/libs
           - platform: android
             libs: |
-              packages/react-native-tgfx/android/libs
-              packages/react-native-tgfx/android/libs-vulkan
+              packages/tgfx-core/android/libs
+              packages/tgfx-core/android/libs-vulkan
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,7 +48,7 @@ jobs:
 
       - name: Verify the tgfx submodule is populated
         run: |
-          if [ ! -f packages/react-native-tgfx/cpp/third_party/tgfx/CMakeLists.txt ]; then
+          if [ ! -f packages/tgfx-core/cpp/third_party/tgfx/CMakeLists.txt ]; then
             echo "::error::tgfx submodule is empty"
             exit 1
           fi
@@ -60,11 +60,11 @@ jobs:
 
       # The tgfx fork has no LFS objects; Tencent/tgfx serves the same OIDs anonymously.
       - name: Point LFS at upstream tgfx
-        working-directory: packages/react-native-tgfx/cpp/third_party/tgfx
+        working-directory: packages/tgfx-core/cpp/third_party/tgfx
         run: git config lfs.url https://github.com/Tencent/tgfx.git/info/lfs
 
       - name: Fetch tgfx third-party dependencies
-        working-directory: packages/react-native-tgfx/cpp/third_party/tgfx
+        working-directory: packages/tgfx-core/cpp/third_party/tgfx
         run: ./install_tools.sh && ./sync_deps.sh
 
       # NDK 29's clang rejects tgfx's vendored highway, so pin RN's NDK.
@@ -80,7 +80,7 @@ jobs:
           fi
 
       - name: Build tgfx
-        run: bash packages/react-native-tgfx/scripts/build-tgfx-${{ matrix.platform }}.sh
+        run: bash packages/tgfx-core/scripts/build-tgfx-${{ matrix.platform }}.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -110,17 +110,17 @@ jobs:
           name: tgfx-ios
           run-id: ${{ inputs.reuse-build-run-id || github.run_id }}
           github-token: ${{ github.token }}
-          path: packages/react-native-tgfx/ios/libs
+          path: packages/tgfx-core/ios/libs
 
       - uses: actions/download-artifact@v4
         with:
           name: tgfx-android
           run-id: ${{ inputs.reuse-build-run-id || github.run_id }}
           github-token: ${{ github.token }}
-          path: packages/react-native-tgfx/android
+          path: packages/tgfx-core/android
 
       - name: Verify the prebuilt tgfx libraries
-        working-directory: packages/react-native-tgfx
+        working-directory: packages/tgfx-core
         run: |
           missing=0
           for lib in \

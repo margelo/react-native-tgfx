@@ -14,8 +14,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 CPP_DIRS=(
-  packages/react-native-tgfx/cpp
-  packages/react-native-tgfx/ios
+  packages/tgfx-core/cpp
+  packages/tgfx-core/ios
+  packages/tgfx-core/android/src/main/cpp
   packages/react-native-tgfx/android/src/main/cpp
   packages/react-native-tgfx-vision-camera/cpp
   packages/react-native-tgfx-vision-camera/android/src/main/cpp

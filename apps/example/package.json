@@ -3,13 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
-    "ios": "react-native run-ios",
+    "android": "node ../../scripts/sync-core.mjs && react-native run-android",
+    "ios": "node ../../scripts/sync-core.mjs && react-native run-ios",
     "lint": "eslint .",
-    "start": "react-native start",
-    "harness": "react-native-harness",
+    "start": "node ../../scripts/sync-core.mjs && react-native start",
+    "harness": "node ../../scripts/sync-core.mjs && react-native-harness",
     "test": "jest",
-    "spm": "node ../../node_modules/react-native/scripts/setup-apple-spm.js update --yes"
+    "spm": "node ../../scripts/sync-core.mjs && node ../../node_modules/react-native/scripts/setup-apple-spm.js update --yes"
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.88.1",

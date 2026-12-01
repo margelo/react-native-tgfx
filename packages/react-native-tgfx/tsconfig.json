@@ -1,22 +1,27 @@
 {
   "include": [
-    "src"
+    "src",
+    "core/src"
   ],
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
-    "src/testing"
+    "core/src/**/*.test.ts",
+    "core/src/**/*.test.tsx",
+    "core/src/testing"
   ],
   "compilerOptions": {
     "composite": true,
     "outDir": "lib",
-    "rootDir": "src",
+    "rootDir": ".",
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "jsx": "react",
-    "lib": ["esnext"],
+    "lib": [
+      "esnext"
+    ],
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": false,
@@ -29,6 +34,7 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "esnext",
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
   }
 }

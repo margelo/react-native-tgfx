@@ -5,7 +5,7 @@ set(PACKAGE_NAME NitroTgfx)
 set(CMAKE_VERBOSE_MAKEFILE ON)
 set(CMAKE_CXX_STANDARD 20)
 
-set(TGFX_DIR "${CMAKE_SOURCE_DIR}/../cpp/third_party/tgfx")
+set(TGFX_DIR "${CMAKE_SOURCE_DIR}/../core/cpp/third_party/tgfx")
 
 # Prebuilt tgfx + its vendored static libs, one merged archive per ABI, built
 # at publish time by scripts/build-tgfx-android.sh — an npm install compiles
@@ -17,14 +17,15 @@ set(TGFX_DIR "${CMAKE_SOURCE_DIR}/../cpp/third_party/tgfx")
 option(TGFX_RN_VULKAN "Use the Vulkan backend instead of OpenGL ES" ON)
 
 if (TGFX_RN_VULKAN)
-  set(TGFX_LIB "${CMAKE_SOURCE_DIR}/libs-vulkan/${ANDROID_ABI}/libtgfx.a")
+  set(TGFX_LIB "${CMAKE_SOURCE_DIR}/../core/android/libs-vulkan/${ANDROID_ABI}/libtgfx.a")
 else ()
-  set(TGFX_LIB "${CMAKE_SOURCE_DIR}/libs/${ANDROID_ABI}/libtgfx.a")
+  set(TGFX_LIB "${CMAKE_SOURCE_DIR}/../core/android/libs/${ANDROID_ABI}/libtgfx.a")
 endif ()
 if (EXISTS "${TGFX_LIB}")
   add_library(tgfx STATIC IMPORTED)
   set_target_properties(tgfx PROPERTIES IMPORTED_LOCATION "${TGFX_LIB}")
 else ()
+  set(TGFX_DIR "${CMAKE_SOURCE_DIR}/../../tgfx-core/cpp/third_party/tgfx")
 
 # Without this the failure is tgfx's own `include(./third_party/vendor_tools/vendor.cmake)`, which names no cause.
 if (NOT EXISTS "${TGFX_DIR}/third_party/vendor_tools/vendor.cmake")
@@ -32,7 +33,8 @@ if (NOT EXISTS "${TGFX_DIR}/third_party/vendor_tools/vendor.cmake")
     "tgfx's vendored dependencies are missing from ${TGFX_DIR}/third_party.\n"
     "Fetch them with git and network access, then build the prebuilt archives:\n\n"
     "  cd ${TGFX_DIR} && npx depsync\n"
-    "  bash packages/react-native-tgfx/scripts/build-tgfx-android.sh\n")
+    "  bash packages/tgfx-core/scripts/build-tgfx-android.sh\n"
+    "  bun run sync-core\n")
 endif ()
 
 # --- Build tgfx from source (OpenGL ES backend for Android) ---
@@ -142,29 +144,29 @@ endif ()
 # --- Our shared C++ engine + JNI bridge ---
 add_library(${PACKAGE_NAME} SHARED
         src/main/cpp/cpp-adapter.cpp
-        src/main/cpp/TgfxAndroid.cpp
-        src/main/cpp/TgfxVideoStream.cpp
-        src/main/cpp/PlatformAssetAndroid.cpp
-        ../cpp/Core/Prewarm.cpp
-        ../cpp/Scene/TgfxScene.cpp
-        ../cpp/Path/SvgPath.cpp
-        ../cpp/Image/SvgImage.cpp
-        ../cpp/Render/TgfxRenderer.cpp
-        ../cpp/Offscreen/OffscreenRender.cpp
-        ../cpp/Offscreen/OffscreenSurface.cpp
-        ../cpp/Offscreen/HybridTgfxOffscreenSurface.cpp
-        ../cpp/Export/PdfExport.cpp
-        ../cpp/Export/SvgExport.cpp
-        ../cpp/Image/ImageRegistry.cpp
-        ../cpp/Render/TgfxFrameSink.cpp
-        ../cpp/Image/HybridTgfxImageFactory.cpp
-        ../cpp/TextLayout/FontRegistry.cpp
-        ../cpp/TextLayout/TextLayout.cpp
-        ../cpp/TextLayout/TextShaping.cpp
-        ../cpp/TextLayout/HybridTgfxFonts.cpp
-        ../cpp/Path/PathOps.cpp
-        ../cpp/Path/HybridTgfxPath.cpp
-        ../cpp/Buffers/BufferRegistry.cpp
+        ../core/android/src/main/cpp/TgfxAndroid.cpp
+        ../core/android/src/main/cpp/TgfxVideoStream.cpp
+        ../core/android/src/main/cpp/PlatformAssetAndroid.cpp
+        ../core/cpp/Core/Prewarm.cpp
+        ../core/cpp/Scene/TgfxScene.cpp
+        ../core/cpp/Path/SvgPath.cpp
+        ../core/cpp/Image/SvgImage.cpp
+        ../core/cpp/Render/TgfxRenderer.cpp
+        ../core/cpp/Offscreen/OffscreenRender.cpp
+        ../core/cpp/Offscreen/OffscreenSurface.cpp
+        ../core/cpp/Offscreen/HybridTgfxOffscreenSurface.cpp
+        ../core/cpp/Export/PdfExport.cpp
+        ../core/cpp/Export/SvgExport.cpp
+        ../core/cpp/Image/ImageRegistry.cpp
+        ../core/cpp/Render/TgfxFrameSink.cpp
+        ../core/cpp/Image/HybridTgfxImageFactory.cpp
+        ../core/cpp/TextLayout/FontRegistry.cpp
+        ../core/cpp/TextLayout/TextLayout.cpp
+        ../core/cpp/TextLayout/TextShaping.cpp
+        ../core/cpp/TextLayout/HybridTgfxFonts.cpp
+        ../core/cpp/Path/PathOps.cpp
+        ../core/cpp/Path/HybridTgfxPath.cpp
+        ../core/cpp/Buffers/BufferRegistry.cpp
 )
 
 if (TGFX_RN_VULKAN)
@@ -180,20 +182,21 @@ include(${CMAKE_SOURCE_DIR}/../nitrogen/generated/android/NitroTgfx+autolinking.
 # Set up includes (local, shared engine, tgfx)
 target_include_directories(${PACKAGE_NAME} PRIVATE
         "src/main/cpp"
-        "../cpp"
-        "../cpp/Buffers"
-        "../cpp/Core"
-        "../cpp/Export"
-        "../cpp/Image"
-        "../cpp/Offscreen"
-        "../cpp/Path"
-        "../cpp/Render"
-        "../cpp/Scene"
-        "../cpp/TextLayout"
+        "../core/android/src/main/cpp"
+        "../core/cpp"
+        "../core/cpp/Buffers"
+        "../core/cpp/Core"
+        "../core/cpp/Export"
+        "../core/cpp/Image"
+        "../core/cpp/Offscreen"
+        "../core/cpp/Path"
+        "../core/cpp/Render"
+        "../core/cpp/Scene"
+        "../core/cpp/TextLayout"
         # HarfBuzz's public headers only. It is already compiled into the tgfx
         # archive this links against, so these declare what is there rather than
         # adding a dependency — see cpp/third_party/harfbuzz/README.md.
-        "../cpp/third_party/harfbuzz"
+        "../core/cpp/third_party/harfbuzz"
         "${TGFX_DIR}/include"
 )
 

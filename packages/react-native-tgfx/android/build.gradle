@@ -100,7 +100,7 @@ android {
     prefab true
     // Publishes libNitroTgfx.so plus the headers copied by `prepareHeaders`
     // below, so another native package can link the *same* ImageRegistry
-    // instead of compiling a second copy of it. See cpp/Render/TgfxFrameSink.hpp.
+    // instead of compiling a second copy of it. See core/cpp/Render/TgfxFrameSink.hpp.
     prefabPublishing true
   }
 
@@ -127,6 +127,7 @@ android {
 
   sourceSets {
     main {
+      java.srcDirs += ["../core/android/src/main/java"]
       if (isNewArchitectureEnabled()) {
         java.srcDirs += [
           // React Codegen files
@@ -160,13 +161,22 @@ dependencies {
 }
 
 // The prefab header payload. Exactly one file: TgfxFrameSink.hpp is the export
-// contract, and everything else under cpp/ stays unpublished on purpose — not
+// contract, and everything else under core/cpp/ stays unpublished on purpose — not
 // because including it would break anything (the symbols are exported with
 // default visibility either way), but because a header nobody can reach is a
 // header nobody depends on.
+def nitroTgfxHeaders = layout.buildDirectory.dir("headers/nitrotgfx")
 tasks.register('prepareHeaders', Copy) {
-  from file('../cpp/Render/TgfxFrameSink.hpp')
-  into "${project.buildDir}/headers/nitrotgfx/NitroTgfx/"
+  doFirst {
+    nitroTgfxHeaders.get().asFile.deleteDir()
+  }
+  from file('../core/cpp/Render/TgfxFrameSink.hpp')
+  into nitroTgfxHeaders.map { it.dir("NitroTgfx") }
+  filePermissions {
+    user {
+      write = true
+    }
+  }
 }
 
 preBuild.dependsOn(prepareHeaders)

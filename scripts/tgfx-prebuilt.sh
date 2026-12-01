@@ -13,8 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PKG="$ROOT/packages/react-native-tgfx"
-SUBMODULE="packages/react-native-tgfx/cpp/third_party/tgfx"
+PKG="$ROOT/packages/tgfx-core"
+SUBMODULE="packages/tgfx-core/cpp/third_party/tgfx"
 BUCKET="${TGFX_PREBUILT_BUCKET:-react-native-tgfx-prebuilt}"
 # Public base URL of $BUCKET — `wrangler r2 bucket dev-url enable` prints it,
 # and so does the upload below. Replace with a custom domain when there is one.
