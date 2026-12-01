@@ -1,0 +1,189 @@
+{
+  "version": 2,
+  "classes": {
+    "TgfxBuffer": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "TgfxBufferFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxBufferFactory",
+          "include": "\"HybridTgfxBufferFactory.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxBufferFactory",
+          "include": "\"HybridTgfxBufferFactory.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxFonts": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxFonts",
+          "include": "\"HybridTgfxFonts.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxFonts",
+          "include": "\"HybridTgfxFonts.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxImage": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "TgfxImageFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxImageFactory",
+          "include": "\"HybridTgfxImageFactory.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxImageFactory",
+          "include": "\"HybridTgfxImageFactory.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxOffscreenSurface": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "TgfxOffscreenSurfaceFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxOffscreenSurfaceFactory",
+          "include": "\"HybridTgfxOffscreenSurfaceFactory.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxOffscreenSurfaceFactory",
+          "include": "\"HybridTgfxOffscreenSurfaceFactory.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxPath": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxPath",
+          "include": "\"HybridTgfxPath.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxPath",
+          "include": "\"HybridTgfxPath.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxSlots": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "TgfxSlotsFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxSlotsFactory",
+          "include": "\"HybridTgfxSlotsFactory.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxSlotsFactory",
+          "include": "\"HybridTgfxSlotsFactory.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TgfxSnapshot": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "kotlin"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "swift"
+      }
+    },
+    "TgfxVideo": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "kotlin"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "swift"
+      }
+    },
+    "TgfxVideoFactory": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxVideoFactory"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxVideoFactory"
+        },
+        "language": "swift"
+      }
+    },
+    "TgfxView": {
+      "android": {
+        "implementation": {
+          "className": "HybridTgfxView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTgfxView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

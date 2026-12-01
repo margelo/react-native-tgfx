@@ -112,6 +112,44 @@ Run the image suites on a real phone. On the `Pixel_8_API_35` AVD's software
 renderer every image-backed scene comes back blank, so those tests fail there
 by design rather than writing an empty baseline.
 
+## Running the NitroUI tests
+
+`apps/nitro-ui-example` is a NitroUI app that runs `nitro-ui-tgfx`'s on-device
+suite, `tests/*.harness.tsx`, as soon as it starts, prints one `TGFX_TEST` line
+per test and a `TGFX_TESTS` summary to the system log, and then shows a gallery.
+The scripts below build it in Release, install and launch it, serve the HTTP
+fixtures the loading tests fetch on port 18474 (forwarded with `adb reverse` on
+Android), and print the failed tests and the summary. They exit with status 1
+when a test fails or no summary arrives within `SUITE_TIMEOUT` seconds (900 by
+default). The logs land in `apps/nitro-ui-example/.nitro/suite`.
+
+```sh
+bun install
+bun run bootstrap          # when the prebuilt tgfx libraries are missing
+
+cd apps/nitro-ui-example
+bun run test:ios           # one booted simulator, or IOS_SIMULATOR=<UDID>
+bun run test:android       # one connected device, or ANDROID_SERIAL=<serial>
+```
+
+On iOS, 15 of the 243 tests are skipped: 10 need Reanimated or a worklet
+runtime, 3 need checks nitro-core only makes in Debug builds, and 2 recreate an
+Android Activity. On Android, 16 are skipped: the same 13, one that takes the
+root view out of its iOS window, and the two resize tests, because after a
+resize an Android canvas keeps drawing at its previous size until it is resized
+again.
+
+The suite brings its own small runner, `harness/`, with the `describe`, `test`,
+`expect` and `render` API the React Native suites use. React Native Harness
+needs React Native, and nitro-ui-harness 0.2 builds only Debug apps through its
+dev server and cannot query or screenshot a view, which the pixel tests do. The
+in-app runner works in a Release build, needs no dev server, and runs on
+NitroUI's runtime, which has no worklets.
+
+`tests/assets.generated.ts` carries the fixtures as base64, taken from
+`apps/example/src/assets`. Regenerate it after changing those files with
+`bun run generate:assets`; CI fails when it is out of date.
+
 ## CI
 
 Each workflow runs on the pull requests whose paths it covers, and on `main`.
@@ -120,7 +158,8 @@ Each workflow runs on the pull requests whose paths it covers, and on `main`.
   Fix with `bun lint-cpp`, using the version `scripts/clang-format.sh` pins
   (`pipx install clang-format==23.1.3`).
 - `lint-typescript.yml` - `tsc`, eslint and prettier in each package, eslint in
-  `apps/example` and `apps/benchmark`.
+  `apps/example` and `apps/benchmark`, `tsc` in `apps/nitro-ui-example`, and a
+  check that its generated test assets are up to date.
 - `harness-android.yml` - every harness suite on a hosted emulator (`ci-emu`).
 - `harness-ios.yml` - every harness suite on a simulator (`ios-sim`), x86_64
   build since ML Kit has no arm64 simulator slice.

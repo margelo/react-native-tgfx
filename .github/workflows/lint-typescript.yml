@@ -15,6 +15,7 @@ on:
       - '**/.eslintrc.js'
       - '**/.prettierrc*'
       - 'bun.lock'
+      - 'apps/example/src/assets/**'
   pull_request:
     paths:
       - '.github/workflows/lint-typescript.yml'
@@ -28,6 +29,7 @@ on:
       - '**/.eslintrc.js'
       - '**/.prettierrc*'
       - 'bun.lock'
+      - 'apps/example/src/assets/**'
 
 permissions:
   contents: read
@@ -56,6 +58,10 @@ jobs:
       - name: Run TypeScript (tsc)
         run: for p in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do (cd "$p" && bun run typecheck); done
 
+      - name: Run TypeScript in the NitroUI example (tsc)
+        working-directory: apps/nitro-ui-example
+        run: bun run nitro-ui prepare && bun run typecheck
+
   lint:
     name: Lint TypeScript (eslint, prettier)
     runs-on: ubuntu-latest
@@ -74,6 +80,10 @@ jobs:
 
       - name: Run Prettier in packages
         run: for p in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do (cd "$p" && bun run format:check); done
+
+      - name: Check the NitroUI example's test assets are generated
+        working-directory: apps/nitro-ui-example
+        run: bun run generate:assets && git diff --exit-code -- tests/assets.generated.ts
 
       # The apps' `lint` is a plain `eslint .`; errors fail, warnings do not.
       - name: Run ESLint in example

@@ -21,4 +21,6 @@ inline bool looksLikeAssetName(const std::string& path) {
 /// The asset's bytes, or null when the name names nothing on this platform.
 std::shared_ptr<tgfx::Data> platformAssetData(const std::string& name);
 
+void attachPlatform();
+
 }  // namespace tgfxrn

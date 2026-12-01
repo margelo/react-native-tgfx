@@ -10,6 +10,8 @@ std::shared_ptr<tgfx::Data> platformAssetData(const std::string&) {
   return nullptr;
 }
 
+void attachPlatform() {}
+
 }  // namespace tgfxrn
 
 #endif

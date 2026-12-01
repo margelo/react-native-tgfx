@@ -1,0 +1,104 @@
+{
+  "name": "nitro-ui-tgfx",
+  "private": true,
+  "version": "0.3.0",
+  "description": "A declarative, Skia-style GPU 2D canvas for NitroUI, backed by Tencent's tgfx.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs",
+    "#tgfx/assets": "./src/platform/assets.ts",
+    "#tgfx/nitro": "./src/platform/nitro.ts",
+    "#tgfx/reanimated": "./src/reanimated/peer.ts",
+    "#tgfx/view": "./src/views/CanvasView.tsx"
+  },
+  "files": [
+    "src",
+    "core",
+    "nitrogen/generated",
+    "android/nitro-ui.cmake",
+    "android/nitro-ui.gradle",
+    "android/consumer-rules.pro",
+    "android/src",
+    "ios",
+    "nitro.json",
+    "Package.swift",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/sync-core.mjs && ls core/android/libs/arm64-v8a/libtgfx.a core/android/libs-vulkan/arm64-v8a/libtgfx.a core/ios/libs/libtgfx.xcframework/Info.plist nitrogen/generated/shared/javascript/TgfxBuffer.cjs nitrogen/generated/shared/javascript/TgfxView.cjs LICENSE THIRD_PARTY_NOTICES.md > /dev/null",
+    "typecheck": "node ../../scripts/sync-core.mjs && tsc --noEmit",
+    "lint": "node ../../scripts/sync-core.mjs && eslint \"**/*.{js,ts,tsx}\" --fix",
+    "lint:check": "node ../../scripts/sync-core.mjs && eslint \"**/*.{js,ts,tsx}\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
+    "specs": "node ../../scripts/sync-core.mjs && nitrogen",
+    "release": "release-it"
+  },
+  "keywords": [
+    "nitro-ui",
+    "nitro",
+    "tgfx"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/margelo/react-native-tgfx.git",
+    "directory": "packages/nitro-ui-tgfx"
+  },
+  "author": "Ritesh Shukla <riteshkumarshukla04@gmail.com> (https://github.com/riteshshukla04)",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/margelo/react-native-tgfx/issues"
+  },
+  "homepage": "https://github.com/margelo/react-native-tgfx#readme",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "release-it": {
+    "npm": {
+      "publish": true,
+      "skipChecks": true
+    },
+    "git": false,
+    "github": {
+      "release": false
+    }
+  },
+  "dependencies": {
+    "react-reconciler": "0.33.0"
+  },
+  "peerDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "^0.2.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/react": "19.3.0",
+    "@types/react-reconciler": "0.33.0",
+    "@typescript-eslint/eslint-plugin": "^8.61.1",
+    "@typescript-eslint/parser": "^8.61.1",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.2.0",
+    "nitro-ui-runtime": "0.2.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "prettier": "^3.8.3",
+    "react": "19.3.0",
+    "typescript": "^6.0.3"
+  },
+  "prettier": {
+    "quoteProps": "consistent",
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "useTabs": false,
+    "semi": false
+  }
+}
