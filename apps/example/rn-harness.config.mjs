@@ -17,10 +17,11 @@ export default {
   // The tgfx canvas is a full-screen GPU surface; keep the views it wraps.
   disableViewFlattening: true,
 
-  // The bridge waits this long for a whole test file. The default 60s is
-  // shorter than the ~90s leak soak (leakSoak.harness.tsx), which would be
-  // reported as "the device did not respond".
+  // A test may run this long. The default 5s is shorter than the ~90s leak
+  // soak (leakSoak.harness.tsx) and the canvases that wait for frames, and the
+  // bridge waits as long for its other calls.
   bridgeTimeout: 180000,
+  testTimeout: 180000,
   // A cold hosted emulator or simulator boots and bundles far slower than a device.
   platformReadyTimeout: CI ? 420000 : 300000,
   bundleStartTimeout: CI ? 120000 : 60000,

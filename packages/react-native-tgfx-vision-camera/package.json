@@ -72,10 +72,10 @@
     "eslint-config-prettier": "^10.1.8",
     "nitrogen": "*",
     "prettier": "^3.8.3",
-    "react-native": "0.85.3",
+    "react-native": "0.88.1",
     "react-native-nitro-modules": "*",
     "react-native-tgfx": "workspace:*",
-    "react-native-vision-camera": "^5.2.0",
+    "react-native-vision-camera": "^5.2.5",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {

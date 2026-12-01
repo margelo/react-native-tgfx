@@ -77,7 +77,7 @@ fixed in the library/app — listed so a regression is recognisable:
   it now treats an unmeasured view as visible and re-checks on wakes.
 - VisionCamera's `updateAnalyzer()` read two fields written from two threads
   unsynchronized; the local patch makes it `@Synchronized` with `@Volatile`
-  fields (`patches/react-native-vision-camera@5.2.0.patch`).
+  fields (`patches/react-native-vision-camera@5.2.5.patch`).
 
 ## Camera stalls after a few frames
 
