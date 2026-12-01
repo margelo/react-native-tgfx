@@ -56,8 +56,8 @@ export default {
     applePlatform({
       name: 'ios-sim',
       device: appleSimulator(
-        process.env.HARNESS_SIM_DEVICE ?? 'iPhone 17 Pro',
-        process.env.HARNESS_SIM_OS ?? '26.5',
+        process.env.HARNESS_SIM_DEVICE ?? 'iPhone 18 Pro',
+        process.env.HARNESS_SIM_OS ?? '27.2',
       ),
       bundleId: 'com.pikachu.ritesh.dev',
     }),

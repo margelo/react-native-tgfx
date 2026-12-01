@@ -1,7 +1,7 @@
 #include <jni.h>
 #include <fbjni/fbjni.h>
 #include <tgfx/platform/android/JNIEnvironment.h>
-#include "NitroTgfxOnLoad.hpp"
+#include <NitroTgfx/private/NitroTgfxOnLoad.hpp>
 
 namespace tgfxrn {
 void setPlatformAssetVm(JavaVM* vm);

@@ -1,4 +1,7 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxBuffer'
+export * from '#nitro/TgfxBufferFactory'
 
 /**
  * A block of floats shared between JS and the renderer, for bulk per-frame data -
@@ -15,10 +18,9 @@ import type { HybridObject } from 'react-native-nitro-modules'
  * straddle a frame - so publish a consistent frame by writing data first and
  * the node's `count` slot last.
  */
-export interface TgfxBuffer extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({ language: 'c++', allowMultipleImplementations: true })
+@Android({ language: 'c++', allowMultipleImplementations: true })
+export declare class TgfxBuffer extends HybridObject {
   /** The registry id the draw program refers to this allocation by. */
   readonly id: number
 
@@ -32,10 +34,23 @@ export interface TgfxBuffer extends HybridObject<{
   readonly buffer: ArrayBuffer
 }
 
-export interface TgfxBufferFactory extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxBufferFactory',
+    include: '"HybridTgfxBufferFactory.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxBufferFactory',
+    include: '"HybridTgfxBufferFactory.hpp"',
+  },
+})
+export declare class TgfxBufferFactory extends HybridObject {
+  public constructor()
+
   /** A zeroed block of `size` floats, owned by the returned object. */
   create(size: number): TgfxBuffer
 }

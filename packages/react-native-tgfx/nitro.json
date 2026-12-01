@@ -1,76 +1,12 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
-  "cxxNamespace": [
-    "tgfx"
-  ],
-  "ios": {
-    "iosModuleName": "NitroTgfx"
+  "cxxNamespace": ["tgfx"],
+  "apple": {
+    "moduleName": "NitroTgfx"
   },
   "android": {
-    "androidNamespace": [
-      "tgfx"
-    ],
-    "androidCxxLibName": "NitroTgfx"
+    "namespace": ["tgfx"],
+    "cxxLibName": "NitroTgfx"
   },
-  "autolinking": {
-    "TgfxView": {
-      "ios": {
-        "language": "swift",
-        "implementationClassName": "HybridTgfxView"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridTgfxView"
-      }
-    },
-    "TgfxImageFactory": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxImageFactory"
-      }
-    },
-    "TgfxFonts": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxFonts"
-      }
-    },
-    "TgfxPath": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxPath"
-      }
-    },
-    "TgfxSlotsFactory": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxSlotsFactory"
-      }
-    },
-    "TgfxBufferFactory": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxBufferFactory"
-      }
-    },
-    "TgfxOffscreenSurfaceFactory": {
-      "all": {
-        "language": "c++",
-        "implementationClassName": "HybridTgfxOffscreenSurfaceFactory"
-      }
-    },
-    "TgfxVideoFactory": {
-      "ios": {
-        "language": "swift",
-        "implementationClassName": "HybridTgfxVideoFactory"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridTgfxVideoFactory"
-      }
-    }
-  },
-  "ignorePaths": [
-    "**/node_modules"
-  ]
+  "ignorePaths": ["**/node_modules"]
 }

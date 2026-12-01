@@ -5,25 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxFontsSpec.hpp"
+#include <NitroTgfx/HybridTgfxFontsSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxFontsSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("familyNames", &HybridTgfxFontsSpec::getFamilyNames);
-      prototype.registerHybridMethod("registerFromFile", &HybridTgfxFontsSpec::registerFromFile);
-      prototype.registerHybridMethod("registerFromBytes", &HybridTgfxFontsSpec::registerFromBytes);
-      prototype.registerHybridMethod("registerFromBase64", &HybridTgfxFontsSpec::registerFromBase64);
-      prototype.registerHybridMethod("measureText", &HybridTgfxFontsSpec::measureText);
-      prototype.registerHybridMethod("textPath", &HybridTgfxFontsSpec::textPath);
-      prototype.registerHybridMethod("glyphPositionAtCoordinate", &HybridTgfxFontsSpec::glyphPositionAtCoordinate);
-      prototype.registerHybridMethod("rectsForRange", &HybridTgfxFontsSpec::rectsForRange);
-      prototype.registerHybridMethod("glyphIds", &HybridTgfxFontsSpec::glyphIds);
-    });
-  }
+  HybridTgfxFontsSpec::~HybridTgfxFontsSpec() = default;
 
 } // namespace margelo::nitro::tgfx

@@ -5,17 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxSlotsFactorySpec.hpp"
+#include <NitroTgfx/HybridTgfxSlotsFactorySpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxSlotsFactorySpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("create", &HybridTgfxSlotsFactorySpec::create);
-    });
-  }
+  HybridTgfxSlotsFactorySpec::~HybridTgfxSlotsFactorySpec() = default;
 
 } // namespace margelo::nitro::tgfx

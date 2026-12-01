@@ -1,4 +1,6 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxPath'
 
 /** An axis-aligned box, in the same units the path data is written in. */
 export interface PathBounds {
@@ -21,10 +23,23 @@ export interface PathPoint {
  * hands it to the tgfx geometry the renderer already uses, and serialises the
  * result back - so a path built here draws identically in `<Path path>`.
  */
-export interface TgfxPath extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxPath',
+    include: '"HybridTgfxPath.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxPath',
+    include: '"HybridTgfxPath.hpp"',
+  },
+})
+export declare class TgfxPath extends HybridObject {
+  public constructor()
+
   /**
    * Combine two paths. `op` is `'union'`, `'difference'` (b removed from a),
    * `'intersect'` or `'xor'`. An unknown op appends, matching tgfx's default.

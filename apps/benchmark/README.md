@@ -48,6 +48,9 @@ Every scene runs on both Android view kinds (`views`): `surface` (tgfx
 
 ## Run
 
+The benchmark runs on Android only: react-native-tgfx builds for iOS with Swift
+Package Manager, which react-native-skia does not support yet.
+
 ```sh
 bun install                                   # from the repo root
 cd apps/benchmark/android

@@ -5,27 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxImageSpec.hpp"
+#include <NitroTgfx/HybridTgfxImageSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxImageSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("handle", &HybridTgfxImageSpec::getHandle);
-      prototype.registerHybridGetter("width", &HybridTgfxImageSpec::getWidth);
-      prototype.registerHybridGetter("height", &HybridTgfxImageSpec::getHeight);
-      prototype.registerHybridMethod("setNativeBuffer", &HybridTgfxImageSpec::setNativeBuffer);
-      prototype.registerHybridMethod("setPixels", &HybridTgfxImageSpec::setPixels);
-      prototype.registerHybridMethod("subset", &HybridTgfxImageSpec::subset);
-      prototype.registerHybridMethod("scaled", &HybridTgfxImageSpec::scaled);
-      prototype.registerHybridMethod("oriented", &HybridTgfxImageSpec::oriented);
-      prototype.registerHybridMethod("blurred", &HybridTgfxImageSpec::blurred);
-      prototype.registerHybridMethod("encode", &HybridTgfxImageSpec::encode);
-      prototype.registerHybridMethod("save", &HybridTgfxImageSpec::save);
-    });
-  }
+  HybridTgfxImageSpec::~HybridTgfxImageSpec() = default;
 
 } // namespace margelo::nitro::tgfx

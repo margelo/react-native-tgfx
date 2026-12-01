@@ -176,4 +176,6 @@ class HybridTgfxView(private val context: ThemedReactContext) :
   override fun onDropView() {
     target.release()
   }
+
+  companion object : HybridTgfxViewSpec.Companion
 }

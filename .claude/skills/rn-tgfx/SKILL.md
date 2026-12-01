@@ -211,7 +211,7 @@ Apply these without asking. They are the ones that catch people who know Skia.
 ## Install
 
 ```bash
-npm install react-native-tgfx@alpha react-native-nitro-modules
+npm install react-native-tgfx@alpha react-native-nitro-modules@1.0.0-alpha.nightly.137.gd4793c40b8b8
 ```
 
 Add `react-native-reanimated` + `react-native-worklets` for anything animated,
@@ -230,8 +230,9 @@ import { Canvas, Circle, Rect } from 'react-native-tgfx'
 ## Working in this repo
 
 - Monorepo: `packages/react-native-tgfx` (core),
-  `packages/react-native-tgfx-vision-camera` (native frame sink),
-  `apps/example` (feature gallery, including the camera screens),
+  `packages/react-native-tgfx-vision-camera` (native frame sink, out of the
+  workspace until VisionCamera ships on Nitro Modules 1.0),
+  `apps/example` (feature gallery), `apps/benchmark` (Android only),
   `docs/` (Fumadocs site).
 - **Imperative API first.** Design which props get value slots and what a
   worklet write costs *before* wrapping a declarative component over it. A prop

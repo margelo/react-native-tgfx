@@ -5,17 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxOffscreenSurfaceFactorySpec.hpp"
+#include <NitroTgfx/HybridTgfxOffscreenSurfaceFactorySpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxOffscreenSurfaceFactorySpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("create", &HybridTgfxOffscreenSurfaceFactorySpec::create);
-    });
-  }
+  HybridTgfxOffscreenSurfaceFactorySpec::~HybridTgfxOffscreenSurfaceFactorySpec() = default;
 
 } // namespace margelo::nitro::tgfx

@@ -10,6 +10,11 @@ camera thread ──▶ HybridTgfxCameraSink ──▶ tgfxrn::setFrame ──�
 
 No worklet, no JS runtime, no pointer laundered through a number.
 
+> This package works with react-native-tgfx 0.3. Later react-native-tgfx releases
+> use Nitro Modules 1.0, and VisionCamera has no Nitro Modules 1.0 release yet.
+> Until it does, this package and `example/TgfxCameraEffects.tsx` stay out of the
+> workspace and are not built.
+
 ## When you want this, and when you do not
 
 **Use the native sink when nothing in JS needs the frame; use

@@ -95,8 +95,10 @@ packed `0xAARRGGBB` number.
 
 ## Requirements
 
-- React Native **0.78+** with the **New Architecture** (Nitro Views are Fabric-only)
-- iOS: Xcode 16.4+, Metal; Android: NDK 27+, `compileSdk` 34+, OpenGL
+- React Native **0.88+** with the **New Architecture** (Nitro Views are Fabric-only)
+- Nitro Modules **1.0** (`react-native-nitro-modules@1.0.0-alpha.nightly.137.gd4793c40b8b8`)
+- iOS 16+, built with Swift Package Manager from Xcode 27 (Swift 6.4); Metal
+- Android: NDK 27+, `compileSdk` 34+, Vulkan or OpenGL ES
 
 ## Install (monorepo / local)
 

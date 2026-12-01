@@ -1,4 +1,7 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxSlots'
+export * from '#nitro/TgfxSlotsFactory'
 
 /**
  * A node handle's bookkeeping, in native memory every runtime can read.
@@ -25,10 +28,9 @@ import type { HybridObject } from 'react-native-nitro-modules'
  * needed for what is a single writer (the compiler, on the JS thread) and many
  * readers.
  */
-export interface TgfxSlots extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({ language: 'c++', allowMultipleImplementations: true })
+@Android({ language: 'c++', allowMultipleImplementations: true })
+export declare class TgfxSlots extends HybridObject {
   /**
    * The flag bytes, as a view onto the native allocation. Reading this from a
    * second runtime yields a *different* `ArrayBuffer` object over the *same*
@@ -51,10 +53,23 @@ export interface TgfxSlots extends HybridObject<{
   setString(at: number, value: string): void
 }
 
-export interface TgfxSlotsFactory extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxSlotsFactory',
+    include: '"HybridTgfxSlotsFactory.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxSlotsFactory',
+    include: '"HybridTgfxSlotsFactory.hpp"',
+  },
+})
+export declare class TgfxSlotsFactory extends HybridObject {
+  public constructor()
+
   /**
    * A zeroed block of `size` flag bytes, `valueCount` doubles and
    * `stringCount` string slots, owned by the returned object.

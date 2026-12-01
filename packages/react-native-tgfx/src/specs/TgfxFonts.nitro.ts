@@ -1,4 +1,6 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxFonts'
 
 /**
  * A resolved text style, exactly as the native layout wants it. Everything is
@@ -92,10 +94,23 @@ export interface TextMeasurement {
  * The font manager: registers typefaces from app assets and measures text
  * against exactly the layout `<Text>` will draw.
  */
-export interface TgfxFonts extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxFonts',
+    include: '"HybridTgfxFonts.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxFonts',
+    include: '"HybridTgfxFonts.hpp"',
+  },
+})
+export declare class TgfxFonts extends HybridObject {
+  public constructor()
+
   /**
    * Register a font file. `family` overrides the name inside the font; pass an
    * empty string to file it under its own family name. Weight and slant are read

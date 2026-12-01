@@ -109,7 +109,7 @@ std::string stripFileScheme(const std::string& path) {
 
 }  // namespace
 
-std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromFile(const std::string& path) {
+ImagePromise HybridTgfxImageFactory::fromFile(const std::string& path) {
   return ImagePromise::async([file = stripFileScheme(path)]() {
     // A packaged resource has a name and no file, so it must be read before any path attempt.
     if (tgfxrn::looksLikeAssetName(file)) {
@@ -126,12 +126,10 @@ std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromFile(const std::string
   });
 }
 
-std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromBytes(
-    const std::shared_ptr<ArrayBuffer>& bytes) {
+ImagePromise HybridTgfxImageFactory::fromBytes(const ArrayBuffer& bytes) {
   // A JS-owned ArrayBuffer is only valid for this call, so the copy cannot go to the pool.
-  auto data = bytes == nullptr || bytes->size() == 0
-                  ? nullptr
-                  : ::tgfx::Data::MakeWithCopy(bytes->data(), bytes->size());
+  auto data = bytes.size() == 0 ? nullptr
+                                : ::tgfx::Data::MakeWithCopy(bytes.data(), bytes.size());
   return ImagePromise::async([data = std::move(data)]() mutable {
     if (data == nullptr) {
       throw std::runtime_error("tgfx: fromBytes was given an empty buffer");
@@ -140,7 +138,7 @@ std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromBytes(
   });
 }
 
-std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromBase64(const std::string& input) {
+ImagePromise HybridTgfxImageFactory::fromBase64(const std::string& input) {
   return ImagePromise::async([input]() {
     auto decoded = tgfxrn::base64Decode(input);
     if (decoded.empty()) {
@@ -151,7 +149,7 @@ std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromBase64(const std::stri
   });
 }
 
-std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromSvg(const std::string& markup) {
+ImagePromise HybridTgfxImageFactory::fromSvg(const std::string& markup) {
   return ImagePromise::async([markup]() {
     // Straight to the SVG path: markup that does not open like XML is a caller
     // mistake, and falling through to the codecs would report it as an
@@ -173,17 +171,17 @@ std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromSvg(const std::string&
   });
 }
 
-std::shared_ptr<Promise<std::string>> HybridTgfxImageFactory::toSvg(
-    const std::shared_ptr<ArrayBuffer>& words, const std::vector<std::string>& strings,
-    double width, double height, bool textAsPaths) {
-  if (words != nullptr && words->size() % sizeof(double) != 0) {
+Promise<std::string> HybridTgfxImageFactory::toSvg(
+    const ArrayBuffer& words, const std::vector<std::string>& strings, double width,
+    double height, bool textAsPaths) {
+  if (words.size() % sizeof(double) != 0) {
     throw std::runtime_error("tgfx: renderToSvg was given a truncated draw program");
   }
   // Copied here, not on the worker: a JS-owned ArrayBuffer is only valid for this call.
   std::vector<double> program;
-  if (words != nullptr && words->size() >= sizeof(double)) {
-    const auto* data = reinterpret_cast<const double*>(words->data());
-    program.assign(data, data + usedWords(data, words->size() / sizeof(double)));
+  if (words.size() >= sizeof(double)) {
+    const auto* data = reinterpret_cast<const double*>(words.data());
+    program.assign(data, data + usedWords(data, words.size() / sizeof(double)));
   }
   if (program.empty()) {
     throw std::runtime_error("tgfx: renderToSvg was given an empty draw program");
@@ -199,8 +197,8 @@ std::shared_ptr<Promise<std::string>> HybridTgfxImageFactory::toSvg(
       });
 }
 
-std::shared_ptr<Promise<void>> HybridTgfxImageFactory::savePdf(
-    const std::string& path, const std::vector<std::shared_ptr<ArrayBuffer>>& pages,
+Promise<void> HybridTgfxImageFactory::savePdf(
+    const std::string& path, const std::vector<ArrayBuffer>& pages,
     const std::vector<std::string>& strings, const std::vector<double>& stringCounts,
     const std::vector<double>& sizes, const std::vector<std::string>& metadata) {
   if (pages.empty() || sizes.size() != pages.size() * 2 || stringCounts.size() != pages.size()) {
@@ -213,12 +211,12 @@ std::shared_ptr<Promise<void>> HybridTgfxImageFactory::savePdf(
   for (size_t i = 0; i < pages.size(); i++) {
     tgfxrn::PdfPage page;
     const auto& buffer = pages[i];
-    if (buffer != nullptr && buffer->size() % sizeof(double) != 0) {
+    if (buffer.size() % sizeof(double) != 0) {
       throw std::runtime_error("tgfx: renderToPdf was given a truncated draw program");
     }
-    if (buffer != nullptr && buffer->size() >= sizeof(double)) {
-      const auto* data = reinterpret_cast<const double*>(buffer->data());
-      page.words.assign(data, data + usedWords(data, buffer->size() / sizeof(double)));
+    if (buffer.size() >= sizeof(double)) {
+      const auto* data = reinterpret_cast<const double*>(buffer.data());
+      page.words.assign(data, data + usedWords(data, buffer.size() / sizeof(double)));
     }
     if (page.words.empty()) {
       throw std::runtime_error("tgfx: renderToPdf was given a page with no draw program");
@@ -248,15 +246,15 @@ std::shared_ptr<Promise<void>> HybridTgfxImageFactory::savePdf(
   });
 }
 
-std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromScene(
-    const std::shared_ptr<ArrayBuffer>& words, const std::vector<std::string>& strings,
+ImagePromise HybridTgfxImageFactory::fromScene(
+    const ArrayBuffer& words, const std::vector<std::string>& strings,
     double width, double height, double pixelRatio, bool opaque,
     const std::string& colorSpace) {
   // Copied here, not on the worker: a JS-owned ArrayBuffer is only valid for this call.
   std::vector<double> program;
-  if (words != nullptr && words->size() >= sizeof(double)) {
-    const auto* data = reinterpret_cast<const double*>(words->data());
-    program.assign(data, data + usedWords(data, words->size() / sizeof(double)));
+  if (words.size() >= sizeof(double)) {
+    const auto* data = reinterpret_cast<const double*>(words.data());
+    program.assign(data, data + usedWords(data, words.size() / sizeof(double)));
   }
   if (program.empty()) {
     throw std::runtime_error("tgfx: renderToImage was given an empty draw program");
@@ -286,9 +284,9 @@ std::shared_ptr<ImagePromise> HybridTgfxImageFactory::fromScene(
 }
 
 static std::shared_ptr<::tgfx::Image> imageFromPixelBytes(
-    const std::shared_ptr<ArrayBuffer>& pixels, double width, double height,
+    const ArrayBuffer& pixels, double width, double height,
     std::optional<double> rowBytes, size_t& outBytes) {
-  if (pixels == nullptr || pixels->size() == 0) {
+  if (pixels.size() == 0) {
     throw std::runtime_error("tgfx: fromPixels was given an empty buffer");
   }
   if (!std::isfinite(width) || !std::isfinite(height) || width < 1 || height < 1 ||
@@ -309,23 +307,23 @@ static std::shared_ptr<::tgfx::Image> imageFromPixelBytes(
   if (info.isEmpty()) {
     throw std::runtime_error("tgfx: fromPixels was given a size no image can have");
   }
-  if (pixels->size() < info.byteSize()) {
-    throw std::runtime_error("tgfx: fromPixels was given " + std::to_string(pixels->size()) +
+  if (pixels.size() < info.byteSize()) {
+    throw std::runtime_error("tgfx: fromPixels was given " + std::to_string(pixels.size()) +
                              " bytes for an image needing " + std::to_string(info.byteSize()));
   }
 
   std::shared_ptr<::tgfx::Data> data;
-  if (pixels->isOwner()) {
-    auto* retained = new std::shared_ptr<ArrayBuffer>(pixels);
+  if (pixels.isOwner()) {
+    auto* retained = new ArrayBuffer(pixels);
     data = ::tgfx::Data::MakeAdopted(
-        pixels->data(), info.byteSize(),
-        [](const void*, void* context) { delete static_cast<std::shared_ptr<ArrayBuffer>*>(context); },
+        pixels.data(), info.byteSize(),
+        [](const void*, void* context) { delete static_cast<ArrayBuffer*>(context); },
         retained);
     if (data == nullptr) {
       delete retained;
     }
   } else {
-    data = ::tgfx::Data::MakeWithCopy(pixels->data(), info.byteSize());
+    data = ::tgfx::Data::MakeWithCopy(pixels.data(), info.byteSize());
   }
   if (data == nullptr) {
     throw std::runtime_error("tgfx: fromPixels could not take the pixel data");
@@ -340,8 +338,8 @@ static std::shared_ptr<::tgfx::Image> imageFromPixelBytes(
 }
 
 std::shared_ptr<HybridTgfxImageSpec> HybridTgfxImageFactory::fromPixels(
-    const std::shared_ptr<ArrayBuffer>& pixels, double width, double height,
-    std::optional<double> rowBytes) {
+    const ArrayBuffer& pixels, double width, double height,
+    const std::optional<double>& rowBytes) {
   size_t bytes = 0;
   auto image = imageFromPixelBytes(pixels, width, height, rowBytes, bytes);
   // The handle pins the pixels either way — its copy, or the borrowed buffer it retains.
@@ -349,8 +347,8 @@ std::shared_ptr<HybridTgfxImageSpec> HybridTgfxImageFactory::fromPixels(
   return std::make_shared<HybridTgfxImage>(handle);
 }
 
-void HybridTgfxImage::setPixels(const std::shared_ptr<ArrayBuffer>& pixels, double width,
-                                double height, std::optional<double> rowBytes) {
+void HybridTgfxImage::setPixels(const ArrayBuffer& pixels, double width, double height,
+                                const std::optional<double>& rowBytes) {
   size_t bytes = 0;
   auto image = imageFromPixelBytes(pixels, width, height, rowBytes, bytes);
   if (!tgfxrn::ImageRegistry::instance().replaceExternal(handle_.handle, image, bytes)) {
@@ -442,7 +440,7 @@ std::shared_ptr<HybridTgfxImageSpec> HybridTgfxImage::subset(double x, double y,
 }
 
 std::shared_ptr<HybridTgfxImageSpec> HybridTgfxImage::scaled(
-    double width, double height, std::optional<ImageSampling> sampling) {
+    double width, double height, const std::optional<ImageSampling>& sampling) {
   if (!(width >= 1) || !(height >= 1) || width > 65536 || height > 65536) {
     throw std::runtime_error("tgfx: scaled needs a size of at least one pixel");
   }
@@ -510,13 +508,13 @@ std::shared_ptr<::tgfx::Data> encodeRegisteredImage(int32_t handle,
 
 }  // namespace
 
-std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> HybridTgfxImage::encode(
-    const std::optional<std::string>& format, std::optional<double> quality) {
+Promise<ArrayBuffer> HybridTgfxImage::encode(const std::optional<std::string>& format,
+                                             const std::optional<double>& quality) {
   auto request = encodeRequest(format, quality);
   int32_t handle = handle_.handle;
   // Nitro's shared promise pool, like fromScene; it also runs every decode, so
   // a burst of encodes queues behind them rather than growing threads.
-  return Promise<std::shared_ptr<ArrayBuffer>>::async([handle, request]() {
+  return Promise<ArrayBuffer>::async([handle, request]() {
     auto out = encodeRegisteredImage(handle, request);
     if (out == nullptr) {
       throw std::runtime_error("tgfx: encoding produced no bytes");
@@ -528,9 +526,9 @@ std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> HybridTgfxImage::encode(
   });
 }
 
-std::shared_ptr<Promise<void>> HybridTgfxImage::save(const std::string& path,
-                                                     const std::optional<std::string>& format,
-                                                     std::optional<double> quality) {
+Promise<void> HybridTgfxImage::save(const std::string& path,
+                                    const std::optional<std::string>& format,
+                                    const std::optional<double>& quality) {
   auto request = encodeRequest(format, quality);
   request.path = path;
   int32_t handle = handle_.handle;

@@ -5,14 +5,16 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTgfxViewStateUpdater.hpp"
-#include "views/HybridTgfxViewComponent.hpp"
+#include <NitroTgfx/private/views/JHybridTgfxViewStateUpdater.hpp>
+#include <NitroTgfx/private/views/HybridTgfxViewComponent.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <react/fabric/StateWrapperImpl.h>
+#include <stdexcept>
 
 namespace margelo::nitro::tgfx::views {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 using ConcreteStateData = react::ConcreteState<HybridTgfxViewState>;
 
 std::shared_ptr<const HybridTgfxViewProps> JHybridTgfxViewStateUpdater::getPropsFromStateWrapper(
@@ -45,34 +47,45 @@ void JHybridTgfxViewStateUpdater::updateViewProps(jni::alias_ref<jni::JClass> /*
                                            jni::alias_ref<JHybridTgfxViewSpec::JavaPart> javaView,
                                            jni::alias_ref<JStateWrapper::javaobject> newState,
                                            jni::alias_ref<JStateWrapper::javaobject> oldState) {
-  std::shared_ptr<JHybridTgfxViewSpec> hybridView = javaView->getJHybridTgfxViewSpec();
   std::shared_ptr<const HybridTgfxViewProps> newProps = getPropsFromStateWrapper(newState);
   std::shared_ptr<const HybridTgfxViewProps> oldProps = getPropsFromStateWrapper(oldState);
   if (newProps == nullptr) [[unlikely]] {
     throw std::runtime_error("Current StateWrapper doesn't contain any props!");
   }
 
-  // Update only props that differ from the previous State snapshot.
-  if (oldProps == nullptr
-        ? newProps->inHierarchy.isProvided()
-        : !newProps->inHierarchy.hasSameValue(oldProps->inHierarchy)) {
-    hybridView->setInHierarchy(newProps->inHierarchy.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->opaque.isProvided()
-        : !newProps->opaque.hasSameValue(oldProps->opaque)) {
-    hybridView->setOpaque(newProps->opaque.get());
-  }
+  const bool hasTransactionPropChanges = oldProps == nullptr
+      ? newProps->hasAnyProvidedProps()
+      : !newProps->hasSameProps(*oldProps);
+  if (hasTransactionPropChanges) {
+    static const auto beforeUpdate = JHybridTgfxViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("beforeUpdate");
+    static const auto afterUpdate = JHybridTgfxViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("afterUpdate");
+    beforeUpdate(javaView);
 
-  // Update hybridRef if it changed
-  if (oldProps == nullptr
-        ? newProps->hybridRef.isProvided()
-        : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
-    // hybridRef changed - call it with new this
-    const auto& maybeFunc = newProps->hybridRef.get();
-    if (maybeFunc.has_value()) {
-      maybeFunc.value()(hybridView);
+    // Update only props that differ from the previous State snapshot.
+    if (oldProps == nullptr
+          ? newProps->inHierarchy.isProvided()
+          : !newProps->inHierarchy.hasSameValue(oldProps->inHierarchy)) {
+      static const auto __setter = JHybridTgfxViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jboolean)>("setInHierarchy");
+      __setter(javaView, JHybridTgfxViewSpec::CxxPart::getClass(), newProps->inHierarchy.get());
     }
+    if (oldProps == nullptr
+          ? newProps->opaque.isProvided()
+          : !newProps->opaque.hasSameValue(oldProps->opaque)) {
+      static const auto __setter = JHybridTgfxViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jboolean)>("setOpaque");
+      __setter(javaView, JHybridTgfxViewSpec::CxxPart::getClass(), newProps->opaque.get());
+    }
+
+    if (oldProps == nullptr
+          ? newProps->hybridRef.isProvided()
+          : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
+      const auto& maybeFunc = newProps->hybridRef.get();
+      if (maybeFunc.has_value()) {
+        auto hybridView = javaView->getJHybridTgfxViewSpec();
+        maybeFunc.value().callAndForget(hybridView);
+      }
+    }
+
+    afterUpdate(javaView);
   }
 }
 

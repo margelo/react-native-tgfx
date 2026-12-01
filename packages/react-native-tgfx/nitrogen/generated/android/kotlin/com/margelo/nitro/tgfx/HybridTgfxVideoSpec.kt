@@ -29,39 +29,39 @@ abstract class HybridTgfxVideoSpec: HybridObject() {
   @get:DoNotStrip
   @get:Keep
   abstract val duration: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val framerate: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val rotation: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val width: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val height: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val currentTime: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var paused: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var looping: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
@@ -72,11 +72,11 @@ abstract class HybridTgfxVideoSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun seek(millis: Double): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun updateFrame(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun release(): Unit
@@ -98,7 +98,15 @@ abstract class HybridTgfxVideoSpec: HybridObject() {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridTgfxVideoSpec"
   }
 }

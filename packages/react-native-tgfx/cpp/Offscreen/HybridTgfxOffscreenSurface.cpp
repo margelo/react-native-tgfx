@@ -8,15 +8,15 @@
 
 namespace margelo::nitro::tgfx {
 
-void HybridTgfxOffscreenSurface::setScene(const std::shared_ptr<ArrayBuffer>& scene,
+void HybridTgfxOffscreenSurface::setScene(const ArrayBuffer& scene,
                                           const std::vector<std::string>& strings) {
-  if (scene == nullptr || scene->size() < sizeof(double)) {
+  if (scene.size() < sizeof(double)) {
     surface_->setScene({}, strings);
     return;
   }
   // The buffer is JS-owned and only valid for this call; the engine copies.
-  const auto* data = reinterpret_cast<const double*>(scene->data());
-  surface_->setScene({data, scene->size() / sizeof(double)}, strings);
+  const auto* data = reinterpret_cast<const double*>(scene.data());
+  surface_->setScene({data, scene.size() / sizeof(double)}, strings);
 }
 
 void HybridTgfxOffscreenSurface::setValues(const std::vector<double>& values) {
@@ -45,42 +45,41 @@ void HybridTgfxOffscreenSurface::flush() {
   surface_->flush();
 }
 
-std::shared_ptr<Promise<std::shared_ptr<HybridTgfxImageSpec>>>
-HybridTgfxOffscreenSurface::toImage() {
-  auto promise = Promise<std::shared_ptr<HybridTgfxImageSpec>>::create();
+Promise<std::shared_ptr<HybridTgfxImageSpec>> HybridTgfxOffscreenSurface::toImage() {
+  auto promise = Promise<std::shared_ptr<HybridTgfxImageSpec>>::pending();
   surface_->requestImage([promise](tgfxrn::ImageHandle handle, const std::string& error) {
     if (!error.empty()) {
-      promise->reject(std::make_exception_ptr(std::runtime_error(error)));
+      promise.reject(std::make_exception_ptr(std::runtime_error(error)));
       return;
     }
-    promise->resolve(std::make_shared<HybridTgfxImage>(handle));
+    promise.resolve(std::make_shared<HybridTgfxImage>(handle));
   });
   return promise;
 }
 
-std::shared_ptr<Promise<void>> HybridTgfxOffscreenSurface::save(
-    const std::string& path, const std::optional<std::string>& format,
-    std::optional<double> quality) {
+Promise<void> HybridTgfxOffscreenSurface::save(const std::string& path,
+                                               const std::optional<std::string>& format,
+                                               const std::optional<double>& quality) {
   tgfxrn::SnapshotRequest request;
   request.format = format.value_or("png");
   double q = quality.value_or(100);
   request.quality =
       static_cast<int>(std::min(100.0, std::max(1.0, std::isfinite(q) ? q : 100)));
   request.path = path;
-  auto promise = Promise<void>::create();
+  auto promise = Promise<void>::pending();
   if (path.empty()) {
     // Rejected, not thrown: every other save failure reaches the catch block.
-    promise->reject(std::make_exception_ptr(
+    promise.reject(std::make_exception_ptr(
         std::runtime_error("tgfx: save needs a file path")));
     return promise;
   }
   surface_->requestSave(request, [promise](std::shared_ptr<::tgfx::Data>, int, int,
                                            const std::string& error) {
     if (!error.empty()) {
-      promise->reject(std::make_exception_ptr(std::runtime_error(error)));
+      promise.reject(std::make_exception_ptr(std::runtime_error(error)));
       return;
     }
-    promise->resolve();
+    promise.resolve();
   });
   return promise;
 }

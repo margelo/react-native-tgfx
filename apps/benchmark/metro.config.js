@@ -17,6 +17,7 @@ const workspaceRoot = path.resolve(projectRoot, '../..');
 // the app must only ever see the hoisted copies.
 const escape = s => s.replace(/[/\\.]/g, '\\$&');
 const nested = path.resolve(workspaceRoot, 'packages/react-native-tgfx/node_modules');
+const librarySource = path.resolve(workspaceRoot, 'packages/react-native-tgfx/src/index.ts');
 const blockList = new RegExp(
   `^${escape(nested)}[/\\\\](react-native-reanimated|react-native-worklets|react-native-nitro-modules)[/\\\\].*$`
 );
@@ -25,6 +26,10 @@ const config = {
   watchFolders: [workspaceRoot],
   resolver: {
     blockList,
+    resolveRequest: (context, moduleName, platform) =>
+      moduleName === 'react-native-tgfx'
+        ? { type: 'sourceFile', filePath: librarySource }
+        : context.resolveRequest(context, moduleName, platform),
     nodeModulesPaths: [
       path.resolve(projectRoot, 'node_modules'),
       path.resolve(workspaceRoot, 'node_modules'),

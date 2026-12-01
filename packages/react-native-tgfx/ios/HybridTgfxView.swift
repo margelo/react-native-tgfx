@@ -1,4 +1,5 @@
 import NitroModules
+import NitroTgfxObjC
 import UIKit
 
 /** iOS `TgfxView`: a thin Swift shell over the Objective-C++ `TgfxMetalView`. */
@@ -22,7 +23,8 @@ final class HybridTgfxView: HybridTgfxViewSpec, RecyclableView {
   }
 
   func setScene(scene: ArrayBuffer, strings: [String], awaitValues: Bool?) throws {
-    let words = UnsafeRawPointer(scene.data).assumingMemoryBound(to: Double.self)
+    guard let data = scene.data else { return }
+    let words = UnsafeRawPointer(data).assumingMemoryBound(to: Double.self)
     metalView.setScene(words, count: scene.size / MemoryLayout<Double>.size,
                        strings: strings, awaitValues: awaitValues ?? false)
   }
@@ -56,9 +58,9 @@ final class HybridTgfxView: HybridTgfxViewSpec, RecyclableView {
   func bindValues(values: ArrayBuffer) throws {
     // A JS-owned buffer dies with its runtime while the renderer keeps reading it.
     guard values.isOwner else {
-      throw RuntimeError.error(withMessage: "[tgfx] bindValues needs a native-owned buffer (a TgfxSlots values block)")
+      throw RuntimeError("[tgfx] bindValues needs a native-owned buffer (a TgfxSlots values block)")
     }
-    let slots = UnsafeRawPointer(values.data).assumingMemoryBound(to: Double.self)
+    let slots = UnsafeRawPointer(values.data)?.assumingMemoryBound(to: Double.self)
     bindLock.lock()
     defer { bindLock.unlock() }
     metalView.bindValues(slots, count: Int32(values.size / MemoryLayout<Double>.size))
@@ -80,11 +82,11 @@ final class HybridTgfxView: HybridTgfxViewSpec, RecyclableView {
     return metalView.hitTestX(Float(x), y: Float(y), precise: precise).map { $0.doubleValue }
   }
 
-  func snapshot(options: NativeSnapshotOptions) throws -> Promise<NativeSnapshot> {
-    let promise = Promise<NativeSnapshot>()
+  func snapshot(options: NativeSnapshotOptions) throws -> any Promise<NativeSnapshot> {
+    let promise: any Promise<NativeSnapshot> = .pending()
     read(options, path: nil) { bytes, size, token, width, height in
       guard let bytes, let token else {
-        promise.reject(withError: RuntimeError.error(withMessage:
+        promise.reject(error: RuntimeError(
           "[tgfx] snapshot: the readback produced no bytes"))
         return
       }
@@ -92,21 +94,21 @@ final class HybridTgfxView: HybridTgfxViewSpec, RecyclableView {
       let data = ArrayBuffer.wrap(dataWithoutCopy: bytes, size: size) {
         TgfxSnapshotRelease(token)
       }
-      promise.resolve(withResult: NativeSnapshot(
+      promise.resolve(result: NativeSnapshot(
         data: data, width: Double(width), height: Double(height),
         format: options.format))
     } onError: { message in
-      promise.reject(withError: RuntimeError.error(withMessage: message))
+      promise.reject(error: RuntimeError(message))
     }
     return promise
   }
 
-  func save(path: String, options: NativeSnapshotOptions) throws -> Promise<Void> {
-    let promise = Promise<Void>()
+  func save(path: String, options: NativeSnapshotOptions) throws -> any Promise<Void> {
+    let promise: any Promise<Void> = .pending()
     read(options, path: path) { _, _, _, _, _ in
       promise.resolve()
     } onError: { message in
-      promise.reject(withError: RuntimeError.error(withMessage: message))
+      promise.reject(error: RuntimeError(message))
     }
     return promise
   }

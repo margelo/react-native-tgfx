@@ -4,7 +4,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { describe, expect, render, test } from 'react-native-harness';
-import { callback } from 'react-native-nitro-modules';
 import {
   Circle,
   Fill,
@@ -38,17 +37,15 @@ import {
 
 /** A raw native view driven by a Scene — no <Canvas>, no reconciler. */
 function SceneStage({ scene }: { scene: Scene }) {
-  const hybrid = useRef<ReturnType<
-    typeof callback<(ref: TgfxViewRef) => void>
-  > | null>(null);
+  const hybrid = useRef<((ref: TgfxViewRef) => void) | null>(null);
   const detach = useRef<(() => void) | null>(null);
   if (hybrid.current == null) {
-    hybrid.current = callback((ref: TgfxViewRef) => {
+    hybrid.current = (ref: TgfxViewRef) => {
       // A recycled view arrives with a cleared native table, so the previous
       // attachment's kept-prefix deltas would misindex it: re-attach fresh.
       detach.current?.();
       detach.current = scene.attach(ref);
-    });
+    };
   }
   useEffect(() => () => detach.current?.(), []);
   return (

@@ -239,4 +239,8 @@ class HybridTgfxVideoFactory : HybridTgfxVideoFactorySpec() {
       format.getFloat(key).toDouble()
     }
   }
+
+  companion object : HybridTgfxVideoFactorySpec.Companion {
+    override fun constructor() = HybridTgfxVideoFactory()
+  }
 }

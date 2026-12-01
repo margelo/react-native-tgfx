@@ -9,7 +9,6 @@ package com.margelo.nitro.tgfx
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 import com.margelo.nitro.core.ArrayBuffer
 
 /**
@@ -31,24 +30,21 @@ data class NativeSnapshot(
   @Keep
   val format: String
 ) {
-  /* primary constructor */
-
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is NativeSnapshot) return false
-    return Objects.deepEquals(this.data, other.data)
-      && Objects.deepEquals(this.width, other.width)
-      && Objects.deepEquals(this.height, other.height)
-      && Objects.deepEquals(this.format, other.format)
+    return this.data == other.data
+      && this.width.toBits() == other.width.toBits()
+      && this.height.toBits() == other.height.toBits()
+      && this.format == other.format
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      data,
-      width,
-      height,
-      format
-    ).contentDeepHashCode()
+    var result = this.data.hashCode()
+    result = 31 * result + this.width.hashCode()
+    result = 31 * result + this.height.hashCode()
+    result = 31 * result + this.format.hashCode()
+    return result
   }
 
   companion object {

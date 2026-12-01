@@ -1,4 +1,7 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxVideo'
+export * from '#nitro/TgfxVideoFactory'
 
 /**
  * A decoding video, driven by the platform player - AVPlayer on iOS,
@@ -8,10 +11,9 @@ import type { HybridObject } from 'react-native-nitro-modules'
  * A frame never reaches JS at all, as pixels or as a pointer: the decoder writes
  * into a registry entry natively and JS only ever sees its id.
  */
-export interface TgfxVideo extends HybridObject<{
-  ios: 'swift'
-  android: 'kotlin'
-}> {
+@iOS({ language: 'swift', allowMultipleImplementations: true })
+@Android({ language: 'kotlin', allowMultipleImplementations: true })
+export declare class TgfxVideo extends HybridObject {
   /** Total length in milliseconds, 0 when the source does not report one. */
   readonly duration: number
   readonly framerate: number
@@ -48,10 +50,17 @@ export interface TgfxVideo extends HybridObject<{
   release(): void
 }
 
-export interface TgfxVideoFactory extends HybridObject<{
-  ios: 'swift'
-  android: 'kotlin'
-}> {
+@iOS({
+  language: 'swift',
+  implementation: { className: 'HybridTgfxVideoFactory' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridTgfxVideoFactory' },
+})
+export declare class TgfxVideoFactory extends HybridObject {
+  public constructor()
+
   /** A `file://`, `http(s)://`, `content://` or `asset://` URI, or a bare path. */
   load(uri: string): Promise<TgfxVideo>
 }

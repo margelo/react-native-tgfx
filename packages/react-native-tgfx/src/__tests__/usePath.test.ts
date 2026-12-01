@@ -60,7 +60,7 @@ test('bounds are loose unless tight is asked for', () => {
 })
 
 test('the hybrid object is created once and reused', () => {
-  // Whatever ran before, no further call may reach createHybridObject again.
+  // Whatever ran before, no further call may construct the hybrid again.
   pathLength('a')
   const after = nativeMocks.hybridCreations
   pathLength('b')

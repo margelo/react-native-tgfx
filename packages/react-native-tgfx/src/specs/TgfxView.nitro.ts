@@ -1,34 +1,6 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules'
+import { Android, iOS, type HybridView } from 'react-native-nitro-modules'
 
-/**
- * Props for the native tgfx canvas view.
- *
- * The declarative React tree (`<Canvas>` + `<Rect>` / `<Circle>` / `<Path>` /
- * `<TgfxImage>` / `<Text>` ...) is reconciled and compiled into a binary "draw
- * program" that is handed to the native side through
- * {@link TgfxViewMethods.setScene}. The shared C++ engine reads it once per
- * structural change and replays it through tgfx on the platform's display-link
- * / choreographer callback.
- */
-export interface TgfxViewProps extends HybridViewProps {
-  /**
-   * Android composition mode: `true` draws the canvas inside the view hierarchy
-   * (a TextureView) so transparency and transforms behave like any other view;
-   * `false` gives it its own compositor layer, which is faster. Read once, when
-   * the native view is created.
-   */
-  inHierarchy: boolean
-
-  /**
-   * Composite without an alpha channel, so the layer needs no blending and the
-   * engine clears to opaque black instead of transparent.
-   */
-  opaque: boolean
-}
+export * from '#nitro/TgfxView'
 
 /**
  * A fully-defaulted readback request. The JS `Canvas` handle fills every field
@@ -57,7 +29,36 @@ export interface NativeSnapshot {
   format: string
 }
 
-export interface TgfxViewMethods extends HybridViewMethods {
+/**
+ * Props for the native tgfx canvas view.
+ *
+ * The declarative React tree (`<Canvas>` + `<Rect>` / `<Circle>` / `<Path>` /
+ * `<TgfxImage>` / `<Text>` ...) is reconciled and compiled into a binary "draw
+ * program" that is handed to the native side through
+ * {@link TgfxViewMethods.setScene}. The shared C++ engine reads it once per
+ * structural change and replays it through tgfx on the platform's display-link
+ * / choreographer callback.
+ */
+@iOS({ language: 'swift', implementation: { className: 'HybridTgfxView' } })
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridTgfxView' },
+})
+export declare class TgfxView extends HybridView {
+  /**
+   * Android composition mode: `true` draws the canvas inside the view hierarchy
+   * (a TextureView) so transparency and transforms behave like any other view;
+   * `false` gives it its own compositor layer, which is faster. Read once, when
+   * the native view is created.
+   */
+  inHierarchy: boolean
+
+  /**
+   * Composite without an alpha channel, so the layer needs no blending and the
+   * engine clears to opaque black instead of transparent.
+   */
+  opaque: boolean
+
   /**
    * Replace the draw program.
    *
@@ -162,5 +163,3 @@ export interface TgfxViewMethods extends HybridViewMethods {
    */
   save(path: string, options: NativeSnapshotOptions): Promise<void>
 }
-
-export type TgfxView = HybridView<TgfxViewProps, TgfxViewMethods>

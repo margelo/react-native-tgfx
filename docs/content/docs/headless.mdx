@@ -111,7 +111,10 @@ sink.dispose();
 
 ## Worklets
 
-Scenes also work on worklet runtimes:
+Scenes also work on worklet runtimes. In Debug builds, Nitro Modules 1.0 needs a
+Dispatcher on any runtime that passes a JS `ArrayBuffer` to native, and runtimes
+from `createWorkletRuntime` have none, so a scene flushed there throws until
+Nitro relaxes that check. The UI runtime and Release builds are not affected.
 
 ```ts
 const surface = createOffscreenSurface({ width: 1024, height: 1024 });

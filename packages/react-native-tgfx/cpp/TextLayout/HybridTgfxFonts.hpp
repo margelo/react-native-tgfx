@@ -4,20 +4,20 @@
 #include <string>
 #include <vector>
 
-#include "HybridTgfxFontsSpec.hpp"
+#include <NitroTgfx/HybridTgfxFontsSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
 class HybridTgfxFonts : public HybridTgfxFontsSpec {
  public:
-  HybridTgfxFonts() : HybridObject(TAG) {}
+  HybridTgfxFonts() = default;
 
-  std::shared_ptr<Promise<std::string>> registerFromFile(const std::string& path,
-                                                         const std::string& family) override;
-  std::shared_ptr<Promise<std::string>> registerFromBytes(
-      const std::shared_ptr<ArrayBuffer>& bytes, const std::string& family) override;
-  std::shared_ptr<Promise<std::string>> registerFromBase64(const std::string& data,
-                                                           const std::string& family) override;
+  Promise<std::string> registerFromFile(const std::string& path,
+                                        const std::string& family) override;
+  Promise<std::string> registerFromBytes(const ArrayBuffer& bytes,
+                                         const std::string& family) override;
+  Promise<std::string> registerFromBase64(const std::string& data,
+                                          const std::string& family) override;
 
   std::vector<std::string> getFamilyNames() override;
 

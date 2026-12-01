@@ -5,26 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxOffscreenSurfaceSpec.hpp"
+#include <NitroTgfx/HybridTgfxOffscreenSurfaceSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxOffscreenSurfaceSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("width", &HybridTgfxOffscreenSurfaceSpec::getWidth);
-      prototype.registerHybridGetter("height", &HybridTgfxOffscreenSurfaceSpec::getHeight);
-      prototype.registerHybridMethod("setScene", &HybridTgfxOffscreenSurfaceSpec::setScene);
-      prototype.registerHybridMethod("setValues", &HybridTgfxOffscreenSurfaceSpec::setValues);
-      prototype.registerHybridMethod("setStringValues", &HybridTgfxOffscreenSurfaceSpec::setStringValues);
-      prototype.registerHybridMethod("setViewport", &HybridTgfxOffscreenSurfaceSpec::setViewport);
-      prototype.registerHybridMethod("hitTest", &HybridTgfxOffscreenSurfaceSpec::hitTest);
-      prototype.registerHybridMethod("flush", &HybridTgfxOffscreenSurfaceSpec::flush);
-      prototype.registerHybridMethod("toImage", &HybridTgfxOffscreenSurfaceSpec::toImage);
-      prototype.registerHybridMethod("save", &HybridTgfxOffscreenSurfaceSpec::save);
-    });
-  }
+  HybridTgfxOffscreenSurfaceSpec::~HybridTgfxOffscreenSurfaceSpec() = default;
 
 } // namespace margelo::nitro::tgfx

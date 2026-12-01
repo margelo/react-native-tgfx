@@ -216,12 +216,14 @@ export type { TgfxVideo } from './specs/TgfxVideo.nitro'
 export type {
   NativeSnapshot,
   NativeSnapshotOptions,
-  TgfxViewMethods,
-  TgfxViewProps,
 } from './specs/TgfxView.nitro'
 
 export { TgfxNativeView } from './views/TgfxNativeView'
-export type { TgfxViewRef } from './views/TgfxNativeView'
+export type {
+  TgfxViewMethods,
+  TgfxViewProps,
+  TgfxViewRef,
+} from './views/TgfxNativeView'
 
 export type {
   Animated,

@@ -31,17 +31,17 @@ on:
       device_model:
         description: 'iOS Simulator device model'
         required: false
-        default: 'iPhone 17 Pro'
+        default: 'iPhone 18 Pro'
         type: string
       ios_version:
         description: 'iOS version'
         required: false
-        default: '26.5'
+        default: '27.2'
         type: string
       xcode_version:
         description: 'Xcode version'
         required: false
-        default: '26.5'
+        default: '27.2'
         type: string
 
 permissions:
@@ -52,18 +52,18 @@ defaults:
     shell: bash
 
 env:
-  XCODE_VERSION: ${{ inputs.xcode_version || '26.5' }}
-  DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode_version || '26.5' }}.app/Contents/Developer
+  XCODE_VERSION: ${{ inputs.xcode_version || '27.2' }}
+  DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode_version || '27.2' }}.app/Contents/Developer
   # Read by apps/example/rn-harness.config.mjs (the ios-sim runner).
-  HARNESS_SIM_DEVICE: ${{ inputs.device_model || 'iPhone 17 Pro' }}
-  HARNESS_SIM_OS: ${{ inputs.ios_version || '26.5' }}
+  HARNESS_SIM_DEVICE: ${{ inputs.device_model || 'iPhone 18 Pro' }}
+  HARNESS_SIM_OS: ${{ inputs.ios_version || '27.2' }}
 
 jobs:
   # Its own job so its caches save even when the tests fail: actions/cache only
   # saves from a job that succeeds.
   build:
     name: Build iOS app
-    runs-on: macos-26
+    runs-on: xcode-27
     # A tgfx source build alone has taken ~30 min.
     timeout-minutes: 75
     steps:
@@ -112,32 +112,17 @@ jobs:
             ./install_tools.sh && ./sync_deps.sh)
           bash packages/react-native-tgfx/scripts/build-tgfx-ios.sh
 
-      - name: Setup Ruby (bundle)
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-          working-directory: apps/example
-
-      - name: Restore Pods cache
-        uses: actions/cache@v6
-        with:
-          path: apps/example/ios/Pods
-          key: ${{ runner.os }}-pods-${{ hashFiles('bun.lock', 'apps/example/Gemfile.lock', 'apps/example/ios/Podfile.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-pods-
-
-      - name: Install Pods
-        working-directory: apps/example/ios
-        run: bundle exec pod install
-
       - name: Restore DerivedData cache
         uses: actions/cache@v6
         with:
           path: apps/example/ios/build
-          key: ${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-dd-${{ hashFiles('bun.lock', 'apps/example/Gemfile.lock', 'apps/example/ios/Podfile.lock') }}
+          key: ${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-dd-${{ hashFiles('bun.lock', 'apps/example/ios/TgfxExample.xcodeproj/project.pbxproj') }}
           restore-keys: |
             ${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-dd-
+
+      - name: Set up Swift Package Manager
+        working-directory: apps/example
+        run: bun run spm
 
       # arm64 only: the runner is Apple Silicon, so the simulator runs natively
       # and a second slice would only double the build.
@@ -146,7 +131,7 @@ jobs:
         run: |
           xcodebuild \
             -derivedDataPath build \
-            -workspace TgfxExample.xcworkspace \
+            -project TgfxExample.xcodeproj \
             -scheme TgfxExample \
             -sdk iphonesimulator \
             -configuration Debug \
@@ -171,7 +156,7 @@ jobs:
   harness:
     name: Harness iOS
     needs: build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       # Metro runs in the harness process and keeps a graph per test file,

@@ -9,27 +9,32 @@
 #include <string>
 #include <vector>
 
-#include "HybridTgfxSlotsFactorySpec.hpp"
-#include "HybridTgfxSlotsSpec.hpp"
+#include <NitroTgfx/HybridTgfxSlotsFactorySpec.hpp>
+#include <NitroTgfx/HybridTgfxSlotsSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
 class HybridTgfxSlots : public HybridTgfxSlotsSpec {
  public:
   explicit HybridTgfxSlots(size_t size, size_t valueCount, size_t stringCount)
-      : HybridObject(TAG),
-        bytes_(size, 0),
+      : bytes_(size, 0),
         values_(std::make_shared<std::vector<double>>(valueCount, 0.0)),
         strings_(stringCount) {}
 
-  std::shared_ptr<ArrayBuffer> getFlags() override {
+  ArrayBuffer getFlags() override {
     // Borrowed, not owned: only JS typed-array views read the flags, and they hold this object.
+    if (bytes_.empty()) {
+      return ArrayBuffer::empty();
+    }
     return ArrayBuffer::wrap(bytes_.data(), bytes_.size(), []() {});
   }
 
-  std::shared_ptr<ArrayBuffer> getValues() override {
+  ArrayBuffer getValues() override {
     // Shared, not borrowed: a canvas binds these for its per-frame push and can outlive this object.
     auto values = values_;
+    if (values->empty()) {
+      return ArrayBuffer::empty();
+    }
     return ArrayBuffer::wrap(reinterpret_cast<uint8_t*>(values->data()), values->size() * sizeof(double),
                              [values]() {});
   }
@@ -58,7 +63,7 @@ class HybridTgfxSlots : public HybridTgfxSlotsSpec {
 
 class HybridTgfxSlotsFactory : public HybridTgfxSlotsFactorySpec {
  public:
-  HybridTgfxSlotsFactory() : HybridObject(TAG) {}
+  HybridTgfxSlotsFactory() = default;
 
   std::shared_ptr<HybridTgfxSlotsSpec> create(double size, double valueCount,
                                               double stringCount) override {

@@ -1,5 +1,6 @@
 import AVFoundation
 import NitroModules
+import NitroTgfxObjC
 import QuartzCore
 
 /// Quarter turns, wrapped: a `preferredTransform` reports signed degrees.
@@ -80,7 +81,7 @@ final class HybridTgfxVideo: HybridTgfxVideoSpec {
     }
   }
 
-  init(asset: AVURLAsset, track: AVAssetTrack) {
+  init(asset: AVURLAsset, track: AVAssetTrack) throws {
     let seconds = asset.duration.seconds
     duration = seconds.isFinite ? seconds * 1000 : 0
     framerate = Double(track.nominalFrameRate)
@@ -103,7 +104,7 @@ final class HybridTgfxVideo: HybridTgfxVideoSpec {
     let item = AVPlayerItem(asset: asset)
     item.add(output)
     player = AVPlayer(playerItem: item)
-    super.init()
+    try super.init()
 
     endObserver = NotificationCenter.default.addObserver(
       forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: nil
@@ -174,10 +175,10 @@ final class HybridTgfxVideoFactory: HybridTgfxVideoFactorySpec {
     return uri.isEmpty ? nil : URL(fileURLWithPath: uri)
   }
 
-  func load(uri: String) throws -> Promise<(any HybridTgfxVideoSpec)> {
-    let promise = Promise<(any HybridTgfxVideoSpec)>()
+  func load(uri: String) throws -> any Promise<(any HybridTgfxVideoSpec)> {
+    let promise: any Promise<(any HybridTgfxVideoSpec)> = .pending()
     guard let url = Self.url(for: uri) else {
-      promise.reject(withError: RuntimeError.error(withMessage:
+      promise.reject(error: RuntimeError(
         "[tgfx] loadVideo: \(uri) is not a usable URL"))
       return promise
     }
@@ -188,14 +189,14 @@ final class HybridTgfxVideoFactory: HybridTgfxVideoFactorySpec {
       for key in assetKeys {
         var error: NSError?
         guard asset.statusOfValue(forKey: key, error: &error) == .loaded else {
-          promise.reject(withError: RuntimeError.error(withMessage:
+          promise.reject(error: RuntimeError(
             "[tgfx] loadVideo: \(uri) could not be opened: "
               + (error?.localizedDescription ?? "\(key) is unavailable")))
           return
         }
       }
       guard let track = asset.tracks(withMediaType: .video).first else {
-        promise.reject(withError: RuntimeError.error(withMessage:
+        promise.reject(error: RuntimeError(
           "[tgfx] loadVideo: \(uri) has no video track"))
         return
       }
@@ -206,13 +207,17 @@ final class HybridTgfxVideoFactory: HybridTgfxVideoFactorySpec {
         for key in trackKeys {
           var error: NSError?
           guard track.statusOfValue(forKey: key, error: &error) == .loaded else {
-            promise.reject(withError: RuntimeError.error(withMessage:
+            promise.reject(error: RuntimeError(
               "[tgfx] loadVideo: \(uri) has no readable \(key): "
                 + (error?.localizedDescription ?? "unavailable")))
             return
           }
         }
-        promise.resolve(withResult: HybridTgfxVideo(asset: asset, track: track))
+        do {
+          promise.resolve(result: try HybridTgfxVideo(asset: asset, track: track))
+        } catch {
+          promise.reject(error: error)
+        }
       }
     }
     return promise

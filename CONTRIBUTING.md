@@ -11,7 +11,7 @@ bun run bootstrap
 ```
 
 That writes `packages/react-native-tgfx/{ios,android}/libs` and
-`cpp/third_party/tgfx/include`, which is everything the podspec and
+`cpp/third_party/tgfx/include`, which is everything `Package.swift` and
 `android/CMakeLists.txt` need — both link the prebuilt archive and never compile
 tgfx. The object key is the submodule commit the checkout pins, so a bump has no
 cached build until someone uploads one (`bash scripts/tgfx-prebuilt.sh upload`).
@@ -27,17 +27,20 @@ bun run bootstrap        # prebuilt tgfx, see above — no submodule needed
 cd apps/example
 bun run android          # ANDROID_HOME must be set; boot an emulator first
 
-bundle install && (cd ios && bundle exec pod install) && bun run ios
+bun run spm && bun run ios
 ```
 
-`pod install` needs a UTF-8 locale — under `LANG=C` CocoaPods dies with
-"Unicode Normalization not appropriate for ASCII-8BIT". Prefix it with
-`LANG=en_US.UTF-8` if your shell does not set one.
+iOS builds with Swift Package Manager. `bun run spm` generates the packages
+React Native and its libraries need; run it again after a native dependency
+changes.
 
-The tab bar switches between the feature gallery, the camera effects and the
-other demos. The camera screen asks for the camera permission the first time it
-is opened, and falls back to a message when the device has no camera - an
-emulator without a webcam included.
+The tab bar switches between the feature gallery and the other demos. The
+camera effects screen and `react-native-tgfx-vision-camera` wait for a
+VisionCamera release on Nitro Modules 1.0; until then they stay on
+react-native-tgfx 0.3 and are not part of the workspace.
+
+The benchmark app in `apps/benchmark` builds for Android only, until
+react-native-skia builds with Swift Package Manager.
 
 ## Running the tests
 
@@ -74,6 +77,10 @@ Reanimated's Jest detection and swaps in its mocks — every mapper dies, so
 shared values and `handle.set` slot writes stop repainting *under the harness
 only* (#230). Do not drop the patch on a harness upgrade without re-running
 the imperative suite.
+
+It also carries a `Package.swift` for `@react-native-harness/ui`, which ships
+no Swift Package Manager support. `npx react-native spm scaffold` generated it;
+regenerate it the same way when Harness is upgraded.
 
 Baselines live in `src/__image_snapshots__/<runner>/`, and the directory is
 named after the runner — a second runner forks the whole set, which is why
