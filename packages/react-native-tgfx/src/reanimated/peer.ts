@@ -1,35 +1,12 @@
-import type { MaybeSharedValue } from '../compiler/values'
-import { isModuleNotFound } from './moduleNotFound'
+import { isModuleNotFound } from '../../core/src/reanimated/moduleNotFound'
 
-interface Frame {
-  timeSinceFirstFrame: number
-}
+import type {
+  Reanimated,
+  Synchronizable,
+  Worklets,
+} from '../../core/src/reanimated/types'
 
-/** The Reanimated bindings this package uses. Each is absent when it is not installed. */
-export interface Reanimated {
-  makeMutable?: <T>(value: T) => MaybeSharedValue<T>
-  runOnJS?: <A extends unknown[]>(
-    fn: (...args: A) => void
-  ) => (...args: A) => void
-  startMapper?: (worklet: () => void, deps: unknown[]) => number
-  stopMapper?: (id: number) => void
-  useSharedValue?: <T>(initial: T) => MaybeSharedValue<T>
-  useFrameCallback?: (cb: (frame: Frame) => void) => unknown
-}
-
-export interface Synchronizable<T> {
-  getBlocking(): T
-  setBlocking(value: T): void
-}
-
-export interface Worklets {
-  scheduleOnRN?: <A extends unknown[]>(
-    fn: (...a: A) => void,
-    ...args: A
-  ) => void
-  scheduleOnUI?: (worklet: () => void) => void
-  createSynchronizable?: <T>(initial: T) => Synchronizable<T>
-}
+export type { Reanimated, Synchronizable, Worklets }
 
 /**
  * Reanimated, if it is installed, resolved on use.

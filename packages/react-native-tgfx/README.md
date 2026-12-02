@@ -88,7 +88,7 @@ packed `0xAARRGGBB` number.
   size }`. AVPlayer/MediaPlayer decode, a frame never enters JS as pixels or as
   a pointer, and frames are pulled on the UI thread, so a busy JS thread does
   not stall playback. `currentFrame` is one stable object, owned by the player.
-  Needs Reanimated. See [docs/video.md](docs/video.md).
+  Needs Reanimated. See [video.md](https://github.com/margelo/react-native-tgfx/blob/main/packages/tgfx-core/docs/video.md).
 - `setImageCacheLimit(bytes)` — byte budget for decoded images (64 MB). A
   decoded image is resident twice, as CPU pixels and as the GPU texture uploaded
   from them, so this is applied to both the pixel cache and tgfx's context cache.
@@ -107,15 +107,15 @@ tgfx is a git submodule built from source.
 ```bash
 git submodule update --init --recursive
 # fetch tgfx's third_party (depsync) — see scripts/
-cd packages/react-native-tgfx/cpp/third_party/tgfx && depsync
+cd packages/tgfx-core/cpp/third_party/tgfx && depsync
 ```
 
 Both platforms link tgfx as a prebuilt static lib (npm installs ship it; a git
 checkout builds it once):
 
 ```bash
-bash packages/react-native-tgfx/scripts/build-tgfx-ios.sh       # device + simulator slices
-bash packages/react-native-tgfx/scripts/build-tgfx-android.sh   # all 4 ABIs, or pass a subset
+bash packages/tgfx-core/scripts/build-tgfx-ios.sh       # device + simulator slices
+bash packages/tgfx-core/scripts/build-tgfx-android.sh   # all 4 ABIs, or pass a subset
 ```
 
 ## On-device rendering tests

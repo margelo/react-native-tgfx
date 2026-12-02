@@ -238,7 +238,7 @@ import { Canvas, Circle, Rect } from 'react-native-tgfx'
   worklet write costs *before* wrapping a declarative component over it. A prop
   that only animates via re-encode is not done.
 - Every public-surface change updates `docs/content/docs`, and
-  `packages/react-native-tgfx/docs/wire-format.md` when the wire format moves.
+  `packages/tgfx-core/docs/wire-format.md` when the wire format moves.
   `docs/content/api` is typedoc output — edit the doc comments, not the output.
 - Regenerate Nitro specs with `bun run specs`; typecheck with `bun run typecheck`.
 - Every SkSL source in this skill's docs is checked against the real transpiler:

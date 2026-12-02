@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs'
-import { transpileShader } from '../../../../packages/react-native-tgfx/src/compiler/sksl'
+import { transpileShader } from '../../../../packages/tgfx-core/src/compiler/sksl'
 
 const md = readFileSync(new URL('../references/api-effects-shaders.md', import.meta.url), 'utf8')
 // Every SkSL block in the doc is a backtick-quoted template literal ending with a lone backtick line.

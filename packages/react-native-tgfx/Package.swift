@@ -4,28 +4,28 @@ import Foundation
 import PackageDescription
 
 let packageDirectory = URL(fileURLWithPath: Context.packageDirectory)
-guard FileManager.default.fileExists(atPath: packageDirectory.appendingPathComponent("ios/libs/libtgfx.xcframework").path) else {
-  fatalError("[react-native-tgfx] ios/libs/libtgfx.xcframework is missing. Run `bun run bootstrap` from the repository root, or build it with scripts/build-tgfx-ios.sh.")
+guard FileManager.default.fileExists(atPath: packageDirectory.appendingPathComponent("core/ios/libs/libtgfx.xcframework").path) else {
+  fatalError("[react-native-tgfx] core/ios/libs/libtgfx.xcframework is missing. Run `bun run bootstrap` from the repository root, or build it with packages/tgfx-core/scripts/build-tgfx-ios.sh and run `bun run sync-core`.")
 }
 
 let engineAreas = ["Buffers", "Core", "Export", "Image", "Offscreen", "Path", "Render", "Scene", "TextLayout"]
-let engineSources = engineAreas.map { "cpp/\($0)" }
-let engineHeaders = ["cpp"] + engineSources + ["cpp/third_party/harfbuzz", "cpp/third_party/tgfx/include"]
+let engineSources = engineAreas.map { "core/cpp/\($0)" }
+let engineHeaders = ["core/cpp"] + engineSources + ["core/cpp/third_party/harfbuzz", "core/cpp/third_party/tgfx/include"]
 let viewSources = ["TgfxAutoreleasePool.mm", "TgfxMetalView.mm", "TgfxPrewarm.mm", "TgfxVideoFrame.mm"]
 
 let package = Package(
   name: "NitroTgfx",
   platforms: [.iOS(.v16)],
   targets: [
-    .binaryTarget(name: "tgfx", path: "ios/libs/libtgfx.xcframework"),
+    .binaryTarget(name: "tgfx", path: "core/ios/libs/libtgfx.xcframework"),
   ],
   cxxLanguageStandard: .cxx20
 )
 
 addNitrogenTargets(
   to: package,
-  swiftSources: ["ios/HybridTgfxVideo.swift", "ios/HybridTgfxView.swift"],
-  cxxSources: engineSources + ["cpp/third_party/harfbuzz", "cpp/third_party/tgfx/include"],
+  swiftSources: ["core/ios/HybridTgfxVideo.swift", "ios/HybridTgfxView.swift"],
+  cxxSources: engineSources + ["core/cpp/third_party/harfbuzz", "core/cpp/third_party/tgfx/include"],
   dependencies: [.target(name: "tgfx")],
   swiftSettings: [.swiftLanguageMode(.v5)]
 )
@@ -34,22 +34,22 @@ package.targets.append(
   .target(
     name: "NitroTgfxObjC",
     dependencies: [.target(name: "NitroTgfxCxx")],
-    path: "ios",
-    exclude: ["HybridTgfxVideo.swift", "HybridTgfxView.swift", "libs"],
+    path: "core/ios",
+    exclude: ["HybridTgfxVideo.swift", "libs"],
     sources: viewSources,
     publicHeadersPath: ".",
     cxxSettings: [
       .define("DEBUG", .when(configuration: .debug)),
       .define("NDEBUG", .when(configuration: .release)),
-    ] + engineHeaders.map { .headerSearchPath("../\($0)") }
+    ] + engineHeaders.map { .headerSearchPath("../../\($0)") }
   )
 )
 
 for target in package.targets {
   switch target.name {
   case "NitroTgfxCxx":
-    target.exclude += ["cpp/third_party/harfbuzz/COPYING", "cpp/third_party/harfbuzz/README.md"]
-    target.cxxSettings = (target.cxxSettings ?? []) + [.headerSearchPath("cpp")]
+    target.exclude += ["core/cpp/third_party/harfbuzz/COPYING", "core/cpp/third_party/harfbuzz/README.md"]
+    target.cxxSettings = (target.cxxSettings ?? []) + [.headerSearchPath("core/cpp")]
     target.linkerSettings = [
       .linkedFramework("CoreGraphics"),
       .linkedFramework("CoreText"),

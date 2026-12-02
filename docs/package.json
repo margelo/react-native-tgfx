@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "docs:api": "typedoc --options typedoc.config.mts",
+    "docs:api": "node ../scripts/sync-core.mjs && typedoc --options typedoc.config.mts",
     "dev": "bun run docs:api && fumadocs-mdx && next dev",
     "build": "bun run docs:api && fumadocs-mdx && next build",
     "start": "next start",

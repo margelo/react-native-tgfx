@@ -1,7 +1,7 @@
 import { beforeEach, expect, mock, test } from 'bun:test'
 import React, { StrictMode, useEffect, useLayoutEffect, useState } from 'react'
 import TestRenderer, { act } from 'react-test-renderer'
-import { nativeMocks } from '../testing/nativeMocks'
+import { nativeMocks } from '../../core/src/testing/nativeMocks'
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -46,9 +46,9 @@ nativeMocks.hostComponent = FakeView as never
 
 // Synchronous: a top-level await lets another test file's mock.module land first.
 const { Canvas } =
-  require('../components/Canvas') as typeof import('../components/Canvas')
+  require('../../core/src/components/Canvas') as typeof import('../../core/src/components/Canvas')
 const { Rect, Path, Text } =
-  require('../components/drawings') as typeof import('../components/drawings')
+  require('../../core/src/components/drawings') as typeof import('../../core/src/components/drawings')
 
 function Star(): React.ReactElement {
   return <Path path="M0 0L1 1" color="gold" />
@@ -270,7 +270,7 @@ test('unmounting tears the root down without writing to the view', async () => {
 // A single <Rect> starts at word 4: [kind, x, y, width, height, ...paint].
 const X = 5
 const { useNode } =
-  require('../hooks/useNode') as typeof import('../hooks/useNode')
+  require('../../core/src/hooks/useNode') as typeof import('../../core/src/hooks/useNode')
 
 type NodeHandleLike = ReturnType<typeof useNode>
 let box!: NodeHandleLike
@@ -384,7 +384,7 @@ test('the next React commit takes the node back', async () => {
 })
 
 test('redraw() forces a frame without a commit', async () => {
-  const canvas = React.createRef<import('../types').CanvasHandle>()
+  const canvas = React.createRef<import('../../core/src/types').CanvasHandle>()
   await render(<Canvas ref={canvas}>{SCENE.props.children}</Canvas>)
   scenes = []
 
@@ -486,11 +486,11 @@ test('a write made before the first compile survives it', async () => {
 })
 
 const { Group } =
-  require('../components/Group') as typeof import('../components/Group')
+  require('../../core/src/components/Group') as typeof import('../../core/src/components/Group')
 const { Fill } =
-  require('../components/drawings') as typeof import('../components/drawings')
+  require('../../core/src/components/drawings') as typeof import('../../core/src/components/drawings')
 const { Shader } =
-  require('../components/Paint') as typeof import('../components/Paint')
+  require('../../core/src/components/Paint') as typeof import('../../core/src/components/Paint')
 
 function Spun(): React.ReactElement {
   box = useNode()
@@ -906,7 +906,7 @@ test('uniforms written to a drawing-node handle are dropped, not re-encoded', as
 
 // A bad scale reaches the GPU as "could not allocate a scaled target", blaming the device.
 test('a non-positive snapshot scale is rejected at the boundary', async () => {
-  const handle = React.createRef<import('../types').CanvasHandle>()
+  const handle = React.createRef<import('../../core/src/types').CanvasHandle>()
   await render(<Canvas ref={handle}>{null}</Canvas>)
   for (const scale of [0, -1, NaN]) {
     await expect(handle.current!.snapshot({ scale })).rejects.toThrow(
@@ -929,7 +929,7 @@ test('an unset viewport still claims the identity once on attach', async () => {
 })
 
 test('a commit that does not move the viewport leaves an imperative write alone', async () => {
-  const ref = React.createRef<import('../types').CanvasHandle>()
+  const ref = React.createRef<import('../../core/src/types').CanvasHandle>()
   const scene = (width: number) => (
     <Canvas ref={ref} viewport={{ zoom: 2, x: 4, y: 6 }}>
       <Rect x={0} y={0} width={width} height={10} color="red" />
@@ -997,7 +997,7 @@ test('a non-positive or non-finite field falls back rather than reaching native'
 })
 
 test('setViewport merges with the fields it omits', async () => {
-  const ref = React.createRef<import('../types').CanvasHandle>()
+  const ref = React.createRef<import('../../core/src/types').CanvasHandle>()
   await render(
     <Canvas ref={ref} viewport={{ zoom: 2, x: 4, y: 6 }}>
       <Rect x={0} y={0} width={10} height={10} color="red" />
@@ -1117,7 +1117,7 @@ test('Image loads its source and draws once the decode lands', async () => {
   })
   try {
     const { Image } =
-      require('../components/Image') as typeof import('../components/Image')
+      require('../../core/src/components/Image') as typeof import('../../core/src/components/Image')
     await render(
       <Canvas>
         <Image source="file:///cat.png" x={0} y={0} width={10} height={10} />
@@ -1147,7 +1147,7 @@ test('Image with a failing source warns and stays empty', async () => {
   })
   try {
     const { Image } =
-      require('../components/Image') as typeof import('../components/Image')
+      require('../../core/src/components/Image') as typeof import('../../core/src/components/Image')
     await render(
       <Canvas>
         <Image

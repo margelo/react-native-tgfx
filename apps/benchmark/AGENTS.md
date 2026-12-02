@@ -8,16 +8,17 @@ produce plausible-looking tables.
 ## Build (release only)
 
 ```sh
-bun install                                    # repo root; wires workspace:* tgfx
+bun install                                    # repo root; wires workspace:* tgfx and syncs tgfx-core
 cd apps/benchmark/android
 ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew assembleRelease
 ```
 
 - Output: `app/build/outputs/apk/release/app-release.apk`, arm64 only.
-- tgfx compiles from source when `packages/react-native-tgfx/android/libs-vulkan/arm64-v8a`
+- After editing packages/tgfx-core, run `bun run sync-core` (the app scripts do it too).
+- tgfx compiles from source when `packages/tgfx-core/android/libs-vulkan/arm64-v8a`
   is empty (the default `TgfxVulkan=ON`), so a submodule edit is in the APK
   after a rebuild; adding a source file under a CMake glob needs
-  `touch packages/react-native-tgfx/cpp/third_party/tgfx/CMakeLists.txt` or the
+  `touch packages/tgfx-core/cpp/third_party/tgfx/CMakeLists.txt` or the
   link fails with an undefined symbol.
 - After changing JS on a release build, delete
   `android/app/build/generated/assets` first or the old bundle ships.

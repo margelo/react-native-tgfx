@@ -10,7 +10,7 @@ licenses require.
 1. tgfx — BSD 3-Clause License
 ================================================================================
 
-Distributed in this package at: cpp/third_party/tgfx/
+Distributed in this package at: core/cpp/third_party/tgfx/
 Source: https://github.com/Tencent/tgfx
 
 Tencent is pleased to support the open source community by making tgfx
@@ -24,7 +24,7 @@ The patches in patches/ are modifications to tgfx and are subject to the same
 license.
 
 The complete upstream notice, including tgfx's own third-party inventory, is
-preserved verbatim at cpp/third_party/tgfx/LICENSE.txt.
+preserved verbatim at core/cpp/third_party/tgfx/LICENSE.txt.
 
 Terms of the BSD 3-Clause License:
 
@@ -105,7 +105,7 @@ package ships no part of either.
   swiftshader              Apache License 2.0 (not shipped)
   angle                    BSD 3-Clause — The ANGLE Project Authors (not shipped)
 
-cpp/third_party/tgfx/LICENSE.txt reproduces the license terms for 18 of the
+core/cpp/third_party/tgfx/LICENSE.txt reproduces the license terms for 18 of the
 above: freetype, libpng, libwebp, pathkit, skcms, highway, libjpeg-turbo, zlib,
 harfbuzz, libexpat, volk, VulkanMemoryAllocator, swiftshader, Vulkan-Headers,
 shaderc, SPIRV-Cross, angle and concurrentqueue. For the remaining five —
