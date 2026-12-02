@@ -1,6 +1,5 @@
 {
   "name": "nitro-ui-tgfx",
-  "private": true,
   "version": "0.3.0",
   "description": "A declarative, Skia-style GPU 2D canvas for NitroUI, backed by Tencent's tgfx.",
   "type": "module",
@@ -18,6 +17,8 @@
   "files": [
     "src",
     "core",
+    "!core/src/__tests__",
+    "!core/src/testing",
     "nitrogen/generated",
     "android/nitro-ui.cmake",
     "android/nitro-ui.gradle",
@@ -31,7 +32,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
-    "prepack": "node ../../scripts/sync-core.mjs && ls core/android/libs/arm64-v8a/libtgfx.a core/android/libs-vulkan/arm64-v8a/libtgfx.a core/ios/libs/libtgfx.xcframework/Info.plist nitrogen/generated/shared/javascript/TgfxBuffer.cjs nitrogen/generated/shared/javascript/TgfxView.cjs LICENSE THIRD_PARTY_NOTICES.md > /dev/null",
+    "prepack": "node ../../scripts/sync-core.mjs && bash ../../scripts/check-tgfx-libs.sh core > /dev/null && ls nitrogen/generated/shared/javascript/TgfxBuffer.cjs nitrogen/generated/shared/javascript/TgfxView.cjs LICENSE THIRD_PARTY_NOTICES.md > /dev/null",
     "typecheck": "node ../../scripts/sync-core.mjs && tsc --noEmit",
     "lint": "node ../../scripts/sync-core.mjs && eslint \"**/*.{js,ts,tsx}\" --fix",
     "lint:check": "node ../../scripts/sync-core.mjs && eslint \"**/*.{js,ts,tsx}\"",
@@ -70,6 +71,7 @@
     }
   },
   "dependencies": {
+    "@types/react-reconciler": "0.33.0",
     "react-reconciler": "0.33.0"
   },
   "peerDependencies": {
@@ -80,7 +82,6 @@
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@types/react": "19.3.0",
-    "@types/react-reconciler": "0.33.0",
     "@typescript-eslint/eslint-plugin": "^8.61.1",
     "@typescript-eslint/parser": "^8.61.1",
     "eslint": "^9.39.4",

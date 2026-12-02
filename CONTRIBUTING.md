@@ -165,6 +165,34 @@ Each workflow runs on the pull requests whose paths it covers, and on `main`.
 The CI runners write their baselines fresh on each run and upload them as an
 artifact. Committed baselines are for the `android` phone only.
 
+## Releasing
+
+Run the Release workflow (`release.yml`) from the Actions tab on `main`.
+`release-type` picks the version, and `packages` picks what to publish: `all`,
+`react-native-tgfx` or `nitro-ui-tgfx`. The packages you pick are published at
+that version, and the run commits their new versions, tags `v<version>` and
+creates one GitHub release. A package you leave out keeps its version. If a
+run fails partway, run it again with the same `packages`: a package already on
+npm at that version is skipped, and its version is still committed.
+
+The workflow publishes with npm trusted publishing, which can't create a
+package, so its first job stops the run if a package you picked has never been
+published. Publish a new package's first version by hand, from a checkout with
+the tgfx submodule (`git submodule update --init
+packages/tgfx-core/cpp/third_party/tgfx`), which provides tgfx's headers. Build
+every prebuilt library with `packages/tgfx-core/scripts/build-tgfx-ios.sh` and
+`build-tgfx-android.sh`, or download them from a Release run of the last 3 days
+that built tgfx:
+
+```sh
+gh run download <run-id> -n tgfx-ios -D packages/tgfx-core/ios/libs
+gh run download <run-id> -n tgfx-android -D packages/tgfx-core/android
+```
+
+Then run `npm publish` in the package's folder, whose `prepack` checks that
+every library and header is there, and add `release.yml` in this repository as
+the package's trusted publisher on npmjs.com.
+
 ## The memory-leak gate
 
 `scripts/leak-check.mjs` drives `apps/example/src/leakSoak.harness.tsx` — ~100s
