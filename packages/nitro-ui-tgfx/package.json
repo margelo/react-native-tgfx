@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-tgfx",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A declarative, Skia-style GPU 2D canvas for NitroUI, backed by Tencent's tgfx.",
   "type": "module",
   "exports": {

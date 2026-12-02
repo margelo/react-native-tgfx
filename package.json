@@ -28,7 +28,7 @@
     "@react-native-harness/runtime@1.6.0": "patches/@react-native-harness%2Fruntime@1.6.0.patch",
     "@react-native-harness/ui@1.6.0": "patches/@react-native-harness%2Fui@1.6.0.patch"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "release-it": {
     "npm": {
       "publish": false
