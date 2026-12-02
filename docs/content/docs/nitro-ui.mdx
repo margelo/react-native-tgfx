@@ -68,7 +68,3 @@ tgfx renders with Vulkan by default. Add `TgfxVulkan=OFF` to the app's
 and the font table before the first canvas mounts, call `Tgfx.prewarm()` from
 your `NitroActivity` before `super.onCreate`. On iOS, set `TgfxPrewarm` to
 `YES` in the app's `Info.plist`.
-
-Known issue: when a canvas changes size after it mounts, Android keeps drawing
-it at its previous size, stretched to the new one, until its size changes
-again. iOS is not affected.

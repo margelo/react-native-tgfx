@@ -36,6 +36,8 @@ std::atomic<uint64_t> purgeGeneration{1};
 /// frame's path geometry and glyphs, so a budget smaller than one frame's set rebuilds them
 /// every frame. Resources unused for 120 frames are freed regardless.
 constexpr size_t kMinCanvasGpuCacheBytes = 256u << 20;
+
+constexpr int kMaxResizeRedraws = 3;
 }  // namespace
 
 TgfxRenderer::TgfxRenderer() {
@@ -100,6 +102,7 @@ void TgfxRenderer::setWindow(std::shared_ptr<tgfx::Window> window) {
     window_ = std::move(window);
     surfaceDirty_ = false;
     cacheLimitApplied_ = false;
+    freshWindow_ = true;
   }
   releaseGpuObjects(previous, orphaned);
   failSnapshots(std::move(orphaned),
@@ -282,6 +285,16 @@ void TgfxRenderer::onResize() {
   version_.fetch_add(1, std::memory_order_release);
 }
 
+void TgfxRenderer::onResize(int width, int height) {
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    resizeWidth_ = width;
+    resizeHeight_ = height;
+    resizeRedraws_ = kMaxResizeRedraws;
+  }
+  onResize();
+}
+
 void TgfxRenderer::setPixelRatio(float ratio) {
   pixelRatio_ = (ratio > 0.0f) ? ratio : 1.0f;
   version_.fetch_add(1, std::memory_order_release);
@@ -299,16 +312,22 @@ bool TgfxRenderer::draw() {
   uint64_t fontMark = usesText_.load(std::memory_order_acquire) ? fontEpoch : 0;
   uint64_t purgeGen = purgeGeneration.load(std::memory_order_acquire);
   bool purgePending = purgedGen_.load(std::memory_order_relaxed) != purgeGen;
+  bool resizeRedraw = resizeRedraw_.exchange(false, std::memory_order_acq_rel);
   if (version == drawnVersion_ && imageMark == drawnImageMark_ &&
-      fontMark == drawnFontMark_ && !snapshotPending() && !purgePending) {
+      fontMark == drawnFontMark_ && !snapshotPending() && !purgePending && !resizeRedraw) {
     return false;
   }
   std::shared_ptr<tgfx::Window> window;
   bool hasScene = false;
   bool dropCaches = false;
+  bool resizeArmed = false;
+  bool freshWindow = false;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     window = window_;
+    resizeArmed = resizeRedraws_ > 0;
+    freshWindow = freshWindow_;
+    freshWindow_ = false;
     if (drawValuesGen_ != valuesGen_) {
       drawValues_.assign(values_.begin(), values_.end());
       drawValuesGen_ = valuesGen_;
@@ -387,6 +406,22 @@ bool TgfxRenderer::draw() {
   if (surface_ == nullptr) {
     surface_ = tgfx::Surface::MakeFrom(context, window);
   }
+  bool staleSize = false;
+  bool followUp = false;
+  if (surface_ != nullptr && resizeArmed) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (resizeRedraws_ > 0 && resizeWidth_ > 0 && resizeHeight_ > 0) {
+      staleSize = surface_->width() != resizeWidth_ || surface_->height() != resizeHeight_;
+      followUp = staleSize || !freshWindow;
+      resizeRedraws_ = staleSize ? resizeRedraws_ - 1 : 0;
+    }
+  }
+  if (staleSize) {
+    surfaceDirty_ = true;
+  }
+  if (followUp) {
+    resizeRedraw_.store(true, std::memory_order_release);
+  }
   bool rendered = false;
   std::vector<InFlightSnapshot> orphaned;
   if (surface_ == nullptr) {
@@ -444,7 +479,9 @@ bool TgfxRenderer::draw() {
         windowCanvas->drawImage(frame);
       }
     }
-    startSnapshots(context);
+    if (!staleSize) {
+      startSnapshots(context);
+    }
     auto recording = [&] {
       TGFXRN_TRACE("tgfx.flush");
       return context->flush();

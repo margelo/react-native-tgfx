@@ -134,10 +134,8 @@ bun run test:android       # one connected device, or ANDROID_SERIAL=<serial>
 
 On iOS, 15 of the 243 tests are skipped: 10 need Reanimated or a worklet
 runtime, 3 need checks nitro-core only makes in Debug builds, and 2 recreate an
-Android Activity. On Android, 16 are skipped: the same 13, one that takes the
-root view out of its iOS window, and the two resize tests, because after a
-resize an Android canvas keeps drawing at its previous size until it is resized
-again.
+Android Activity. On Android, 14 are skipped: the same 13 and one that takes
+the root view out of its iOS window.
 
 The suite brings its own small runner, `harness/`, with the `describe`, `test`,
 `expect` and `render` API the React Native suites use. React Native Harness
