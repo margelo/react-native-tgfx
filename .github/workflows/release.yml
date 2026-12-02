@@ -13,6 +13,14 @@ on:
           - major
           - alpha
         default: alpha
+      packages:
+        description: 'Packages to publish. They share the version, the tag and the GitHub release.'
+        type: choice
+        options:
+          - all
+          - react-native-tgfx
+          - nitro-ui-tgfx
+        default: all
       reuse-build-run-id:
         description: 'Skip the tgfx builds and reuse the artifacts of this earlier run id (kept 3 days)'
         type: string
@@ -23,8 +31,29 @@ defaults:
     shell: bash
 
 jobs:
+  check-packages:
+    name: Check the packages to publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Check that each package to publish is on npm
+        env:
+          RELEASE_PACKAGES: ${{ inputs.packages }}
+        run: bash scripts/release.sh --check
+
   build-tgfx:
     name: Build tgfx (${{ matrix.platform }})
+    needs: check-packages
     if: inputs.reuse-build-run-id == ''
     runs-on: macos-15
     permissions:
@@ -91,8 +120,8 @@ jobs:
 
   release:
     name: Publish to npm (OIDC) and create GitHub release
-    needs: build-tgfx
-    if: ${{ !cancelled() && (needs.build-tgfx.result == 'success' || needs.build-tgfx.result == 'skipped') }}
+    needs: [check-packages, build-tgfx]
+    if: ${{ !cancelled() && needs.check-packages.result == 'success' && (needs.build-tgfx.result == 'success' || needs.build-tgfx.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,17 +149,7 @@ jobs:
           path: packages/tgfx-core/android
 
       - name: Verify the prebuilt tgfx libraries
-        working-directory: packages/tgfx-core
-        run: |
-          missing=0
-          for lib in \
-            ios/libs/libtgfx.xcframework/Info.plist \
-            ios/libs/libtgfx.xcframework/{ios-arm64,ios-arm64_x86_64-simulator}/libtgfx-ios.a \
-            android/libs/{armeabi-v7a,arm64-v8a,x86,x86_64}/libtgfx.a \
-            android/libs-vulkan/{armeabi-v7a,arm64-v8a,x86,x86_64}/libtgfx.a; do
-            if [ -f "$lib" ]; then ls -lh "$lib"; else echo "::error::$lib missing"; missing=1; fi
-          done
-          exit $missing
+        run: bash scripts/check-tgfx-libs.sh packages/tgfx-core
 
       - uses: actions/setup-node@v6
         with:
@@ -169,7 +188,8 @@ jobs:
           # The increment is already baked into VERSION; only the pre-release flag (npm dist-tag) carries over.
           [[ "$RELEASE_TYPE" == "alpha" ]] && echo "args=$ARGS" >> "$GITHUB_OUTPUT" || true
 
-      - name: Release ${{ steps.version.outputs.version }}
+      - name: Release ${{ steps.version.outputs.version }} (${{ inputs.packages }})
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_PACKAGES: ${{ inputs.packages }}
         run: bun run release ${{ steps.version.outputs.version }} ${{ steps.version.outputs.args }} --ci

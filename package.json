@@ -46,18 +46,7 @@
       "after:bump": "bun install"
     },
     "plugins": {
-      "@release-it/bumper": {
-        "out": [
-          {
-            "file": "packages/react-native-tgfx/package.json",
-            "path": "version"
-          },
-          {
-            "file": "packages/nitro-ui-tgfx/package.json",
-            "path": "version"
-          }
-        ]
-      },
+      "@release-it/bumper": {},
       "@release-it/conventional-changelog": {
         "preset": {
           "name": "conventionalcommits"

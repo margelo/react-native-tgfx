@@ -16,7 +16,10 @@
   },
   "files": [
     "src",
+    "!src/__tests__",
     "core",
+    "!core/src/__tests__",
+    "!core/src/testing",
     "react-native.config.js",
     "lib",
     "nitrogen",
@@ -38,7 +41,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "prepack": "node ../../scripts/sync-core.mjs && npx --no-install tsc --build --force && node scripts/resolve-imports.mjs && ls lib/src/index.js lib/src/index.d.ts LICENSE NOTICE core/android/libs/arm64-v8a/libtgfx.a core/android/libs-vulkan/arm64-v8a/libtgfx.a core/ios/libs/libtgfx.xcframework/Info.plist > /dev/null",
+    "prepack": "node ../../scripts/sync-core.mjs && npx --no-install tsc --build --force && node scripts/resolve-imports.mjs && ls lib/src/index.js lib/src/index.d.ts LICENSE NOTICE > /dev/null && bash ../../scripts/check-tgfx-libs.sh core > /dev/null",
     "typecheck": "node ../../scripts/sync-core.mjs && tsc --noEmit",
     "test": "node ../../scripts/sync-core.mjs && bun test",
     "clean": "rm -rf android/build node_modules/**/android/build lib core tsconfig.tsbuildinfo",
