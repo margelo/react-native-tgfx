@@ -2,7 +2,7 @@
   "name": "tgfx-monorepo",
   "private": true,
   "workspaces": [
-    "packages/*",
+    "packages/react-native-tgfx",
     "apps/*",
     "docs"
   ],
@@ -21,8 +21,8 @@
     "typescript": "^6.0.3"
   },
   "patchedDependencies": {
-    "react-native-vision-camera@5.2.5": "patches/react-native-vision-camera@5.2.5.patch",
-    "@react-native-harness/runtime@1.6.0": "patches/@react-native-harness%2Fruntime@1.6.0.patch"
+    "@react-native-harness/runtime@1.6.0": "patches/@react-native-harness%2Fruntime@1.6.0.patch",
+    "@react-native-harness/ui@1.6.0": "patches/@react-native-harness%2Fui@1.6.0.patch"
   },
   "version": "0.3.0",
   "release-it": {
@@ -46,10 +46,6 @@
         "out": [
           {
             "file": "packages/react-native-tgfx/package.json",
-            "path": "version"
-          },
-          {
-            "file": "packages/react-native-tgfx-vision-camera/package.json",
             "path": "version"
           }
         ]

@@ -3,13 +3,13 @@
 #include <string>
 #include <vector>
 
-#include "HybridTgfxPathSpec.hpp"
+#include <NitroTgfx/HybridTgfxPathSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
 class HybridTgfxPath : public HybridTgfxPathSpec {
  public:
-  HybridTgfxPath() : HybridObject(TAG) {}
+  HybridTgfxPath() = default;
 
   std::string op(const std::string& a, const std::string& b, const std::string& op) override;
   PathBounds bounds(const std::string& path, bool tight) override;

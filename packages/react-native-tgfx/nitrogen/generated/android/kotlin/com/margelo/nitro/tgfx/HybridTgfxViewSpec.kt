@@ -11,8 +11,9 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
-import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.ArrayBuffer
+import com.margelo.nitro.tgfx.HybridTgfxView
 import com.margelo.nitro.core.HybridObject
 import com.margelo.nitro.views.HybridView
 
@@ -34,7 +35,7 @@ abstract class HybridTgfxViewSpec: HybridView() {
   @set:DoNotStrip
   @set:Keep
   abstract var inHierarchy: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
@@ -45,43 +46,43 @@ abstract class HybridTgfxViewSpec: HybridView() {
   @DoNotStrip
   @Keep
   abstract fun setScene(scene: ArrayBuffer, strings: Array<String>, awaitValues: Boolean?): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun invalidate(): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun setValues(values: DoubleArray): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun bindValues(values: ArrayBuffer): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun pushValues(): Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun setStringValues(indices: DoubleArray, values: Array<String>): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun setViewport(viewport: DoubleArray): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun setColorSpace(colorSpace: String): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun hitTest(x: Double, y: Double, precise: Boolean): DoubleArray
-  
+
   @DoNotStrip
   @Keep
   abstract fun snapshot(options: NativeSnapshotOptions): Promise<NativeSnapshot>
-  
+
   @DoNotStrip
   @Keep
   abstract fun save(path: String, options: NativeSnapshotOptions): Promise<Unit>
@@ -98,12 +99,30 @@ abstract class HybridTgfxViewSpec: HybridView() {
     // C++ JHybridTgfxViewSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridTgfxViewSpec> = HybridTgfxView::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridTgfxViewSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridTgfxView
   }
 }

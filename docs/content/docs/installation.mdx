@@ -7,10 +7,13 @@ icon: Download
 ## 1. Install
 
 ```bash
-npm install react-native-tgfx@alpha react-native-nitro-modules
+npm install react-native-tgfx@alpha react-native-nitro-modules@1.0.0-alpha.nightly.137.gd4793c40b8b8
 ```
 
-`react-native-nitro-modules` must be 0.37.2 or later.
+react-native-tgfx needs Nitro Modules 1.0, React Native 0.88 or later with the
+New Architecture, iOS 16 or later and Xcode 27 (Swift 6.4). Keep
+`react-native-nitro-modules` on the nightly above: the bindings in the package
+are generated with it.
 
 Animation, camera and video also need `react-native-reanimated` and
 `react-native-worklets`.
@@ -21,9 +24,15 @@ Animation, camera and video also need `react-native-reanimated` and
 npx react-native run-android
 ```
 
+iOS builds with Swift Package Manager. Set it up once, and again after adding
+or updating a native library:
+
 ```bash
-cd ios && pod install
+npx react-native spm
 ```
+
+An app that still uses CocoaPods converts with
+`npx react-native spm add --deintegrate`.
 
 ## 3. Draw
 
@@ -60,8 +69,5 @@ key to `Info.plist` (iOS) so the first canvas mounts faster. See
 
 ## Camera (optional)
 
-```bash
-npm install react-native-vision-camera react-native-vision-camera-worklets
-```
-
-See [Camera frames](/docs/camera).
+VisionCamera is not on Nitro Modules 1.0 yet, so `react-native-tgfx-vision-camera`
+works with react-native-tgfx 0.3 only. See [Camera frames](/docs/camera).

@@ -5,23 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxPathSpec.hpp"
+#include <NitroTgfx/HybridTgfxPathSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxPathSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("op", &HybridTgfxPathSpec::op);
-      prototype.registerHybridMethod("bounds", &HybridTgfxPathSpec::bounds);
-      prototype.registerHybridMethod("contains", &HybridTgfxPathSpec::contains);
-      prototype.registerHybridMethod("transform", &HybridTgfxPathSpec::transform);
-      prototype.registerHybridMethod("length", &HybridTgfxPathSpec::length);
-      prototype.registerHybridMethod("pointAtLength", &HybridTgfxPathSpec::pointAtLength);
-      prototype.registerHybridMethod("segment", &HybridTgfxPathSpec::segment);
-    });
-  }
+  HybridTgfxPathSpec::~HybridTgfxPathSpec() = default;
 
 } // namespace margelo::nitro::tgfx

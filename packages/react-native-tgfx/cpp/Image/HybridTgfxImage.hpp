@@ -5,9 +5,9 @@
 #include <memory>
 #include <optional>
 
-#include "HybridTgfxImageSpec.hpp"
+#include <NitroTgfx/HybridTgfxImageSpec.hpp>
 #include "ImageRegistry.hpp"
-#include "PixelFormat.hpp"
+#include <NitroTgfx/PixelFormat.hpp>
 
 namespace margelo::nitro::tgfx {
 
@@ -17,7 +17,7 @@ std::shared_ptr<::tgfx::Image> imageFromNativeBuffer(uint64_t buffer, PixelForma
 class HybridTgfxImage : public HybridTgfxImageSpec {
  public:
   explicit HybridTgfxImage(tgfxrn::ImageHandle handle)
-      : HybridObject(TAG), handle_(handle) {}
+      : handle_(handle) {}
 
   ~HybridTgfxImage() override {
     dispose();
@@ -36,21 +36,20 @@ class HybridTgfxImage : public HybridTgfxImageSpec {
   }
 
   void setNativeBuffer(uint64_t buffer, PixelFormat format) override;
-  void setPixels(const std::shared_ptr<ArrayBuffer>& pixels, double width, double height,
-                 std::optional<double> rowBytes) override;
+  void setPixels(const ArrayBuffer& pixels, double width, double height,
+                 const std::optional<double>& rowBytes) override;
 
   std::shared_ptr<HybridTgfxImageSpec> subset(double x, double y, double width,
                                               double height) override;
   std::shared_ptr<HybridTgfxImageSpec> scaled(
-      double width, double height, std::optional<ImageSampling> sampling) override;
+      double width, double height, const std::optional<ImageSampling>& sampling) override;
   std::shared_ptr<HybridTgfxImageSpec> oriented(Orientation orientation) override;
   std::shared_ptr<HybridTgfxImageSpec> blurred(double blurX, double blurY) override;
 
-  std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> encode(
-      const std::optional<std::string>& format, std::optional<double> quality) override;
-  std::shared_ptr<Promise<void>> save(const std::string& path,
-                                      const std::optional<std::string>& format,
-                                      std::optional<double> quality) override;
+  Promise<ArrayBuffer> encode(const std::optional<std::string>& format,
+                              const std::optional<double>& quality) override;
+  Promise<void> save(const std::string& path, const std::optional<std::string>& format,
+                     const std::optional<double>& quality) override;
 
   /// Hermes would otherwise see a few bytes of JS object for a multi-megabyte image.
   size_t getExternalMemorySize() noexcept override {

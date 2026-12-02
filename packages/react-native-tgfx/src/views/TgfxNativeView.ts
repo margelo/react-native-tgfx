@@ -1,6 +1,15 @@
-import { getHostComponent, type HybridRef } from 'react-native-nitro-modules'
-import TgfxViewConfig from '../../nitrogen/generated/shared/json/TgfxViewConfig.json'
-import type { TgfxViewMethods, TgfxViewProps } from '../specs/TgfxView.nitro'
+import type { HostComponent, ViewProps } from 'react-native'
+import type { HybridView } from 'react-native-nitro-modules'
+import { type TgfxView, TgfxViewComponent } from '../specs/TgfxView.nitro'
+
+export type TgfxViewRef = TgfxView
+
+export type TgfxViewProps = ViewProps & Pick<TgfxView, 'inHierarchy' | 'opaque'>
+
+export type TgfxViewMethods = Omit<
+  TgfxView,
+  keyof HybridView | 'inHierarchy' | 'opaque'
+>
 
 /**
  * The raw Nitro host component for the native tgfx canvas. Most users render the
@@ -8,9 +17,6 @@ import type { TgfxViewMethods, TgfxViewProps } from '../specs/TgfxView.nitro'
  * can obtain a {@link TgfxViewRef} through `hybridRef` and call `setScene`,
  * `setValues` and the other native methods directly.
  */
-export const TgfxNativeView = getHostComponent<TgfxViewProps, TgfxViewMethods>(
-  'TgfxView',
-  () => TgfxViewConfig
-)
-
-export type TgfxViewRef = HybridRef<TgfxViewProps, TgfxViewMethods>
+export const TgfxNativeView: HostComponent<
+  TgfxViewProps & { hybridRef?: (ref: TgfxViewRef) => void }
+> = TgfxViewComponent

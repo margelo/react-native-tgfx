@@ -3,6 +3,7 @@ const path = require('path');
 
 const projectRoot = __dirname;
 const workspaceRoot = path.resolve(projectRoot, '../..');
+const librarySource = path.resolve(workspaceRoot, 'packages/react-native-tgfx/src/index.ts');
 
 /**
  * Metro configuration for the monorepo: watch the workspace root so the local
@@ -20,6 +21,10 @@ const config = {
     ],
     // Avoid duplicate React/React Native copies from the package's own dev deps.
     disableHierarchicalLookup: false,
+    resolveRequest: (context, moduleName, platform) =>
+      moduleName === 'react-native-tgfx'
+        ? { type: 'sourceFile', filePath: librarySource }
+        : context.resolveRequest(context, moduleName, platform),
   },
 };
 

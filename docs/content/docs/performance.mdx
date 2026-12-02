@@ -86,13 +86,11 @@ Set `TgfxPrewarm` in `Info.plist`; no launch code needed.
 ```
 
 `TGFX_PREWARM=1` or `0` in the scheme overrides the key on local runs. To time it
-yourself, leave the key out and call `prewarm`; Swift needs a bridging header.
-
-```objc title="YourApp-Bridging-Header.h"
-#import <NitroTgfx/TgfxPrewarm.h>
-```
+yourself, leave the key out and call `prewarm`:
 
 ```swift title="AppDelegate.swift"
+import NitroTgfxObjC
+
 TgfxPrewarm.prewarm()
 ```
 

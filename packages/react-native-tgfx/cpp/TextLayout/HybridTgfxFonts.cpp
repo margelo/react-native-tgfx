@@ -66,8 +66,8 @@ float layoutSize(double fontSize) {
 
 }  // namespace
 
-std::shared_ptr<NamePromise> HybridTgfxFonts::registerFromFile(const std::string& path,
-                                                               const std::string& family) {
+NamePromise HybridTgfxFonts::registerFromFile(const std::string& path,
+                                              const std::string& family) {
   return NamePromise::async([file = stripFileScheme(path), family]() {
     // A packaged resource has a name and no file, so it must be read before any path attempt.
     if (tgfxrn::looksLikeAssetName(file)) {
@@ -79,12 +79,11 @@ std::shared_ptr<NamePromise> HybridTgfxFonts::registerFromFile(const std::string
   });
 }
 
-std::shared_ptr<NamePromise> HybridTgfxFonts::registerFromBytes(
-    const std::shared_ptr<ArrayBuffer>& bytes, const std::string& family) {
+NamePromise HybridTgfxFonts::registerFromBytes(const ArrayBuffer& bytes,
+                                               const std::string& family) {
   // A JS-owned ArrayBuffer only lives for this call, and the typeface reads it for its whole life.
-  auto data = bytes == nullptr || bytes->size() == 0
-                  ? nullptr
-                  : ::tgfx::Data::MakeWithCopy(bytes->data(), bytes->size());
+  auto data = bytes.size() == 0 ? nullptr
+                                : ::tgfx::Data::MakeWithCopy(bytes.data(), bytes.size());
   return NamePromise::async([data = std::move(data), family]() mutable {
     if (data == nullptr) {
       throw std::runtime_error("tgfx: registerFromBytes was given an empty buffer");
@@ -94,8 +93,8 @@ std::shared_ptr<NamePromise> HybridTgfxFonts::registerFromBytes(
   });
 }
 
-std::shared_ptr<NamePromise> HybridTgfxFonts::registerFromBase64(const std::string& input,
-                                                                 const std::string& family) {
+NamePromise HybridTgfxFonts::registerFromBase64(const std::string& input,
+                                                const std::string& family) {
   return NamePromise::async([input, family]() {
     auto decoded = tgfxrn::base64Decode(input);
     if (decoded.empty()) {

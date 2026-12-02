@@ -1,5 +1,8 @@
-import type { HybridObject } from 'react-native-nitro-modules'
+import { Android, iOS, type HybridObject } from 'react-native-nitro-modules'
 import type { TgfxImage } from './TgfxImage.nitro'
+
+export * from '#nitro/TgfxOffscreenSurface'
+export * from '#nitro/TgfxOffscreenSurfaceFactory'
 
 /**
  * A retained GPU surface no view owns - the render target for headless work.
@@ -20,10 +23,9 @@ import type { TgfxImage } from './TgfxImage.nitro'
  * The colour space is a `createOffscreenSurface` option rather than a method:
  * a surface's space is fixed at creation, exactly like a view's.
  */
-export interface TgfxOffscreenSurface extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({ language: 'c++', allowMultipleImplementations: true })
+@Android({ language: 'c++', allowMultipleImplementations: true })
+export declare class TgfxOffscreenSurface extends HybridObject {
   /** Logical points, as given at creation. */
   readonly width: number
   readonly height: number
@@ -81,10 +83,23 @@ export interface TgfxOffscreenSurface extends HybridObject<{
  * Creates {@link TgfxOffscreenSurface}s. Use the exported
  * `createOffscreenSurface` wrapper, which validates and applies defaults.
  */
-export interface TgfxOffscreenSurfaceFactory extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxOffscreenSurfaceFactory',
+    include: '"HybridTgfxOffscreenSurfaceFactory.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxOffscreenSurfaceFactory',
+    include: '"HybridTgfxOffscreenSurfaceFactory.hpp"',
+  },
+})
+export declare class TgfxOffscreenSurfaceFactory extends HybridObject {
+  public constructor()
+
   create(
     width: number,
     height: number,

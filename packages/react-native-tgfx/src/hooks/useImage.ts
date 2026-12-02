@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { NitroModules, type UInt64 } from 'react-native-nitro-modules'
-import type {
-  CacheInfo,
-  PixelFormat,
-  TgfxImage,
+import {
+  type CacheInfo,
+  type PixelFormat,
+  type TgfxImage,
   TgfxImageFactory,
 } from '../specs/TgfxImage.nitro'
 
@@ -12,8 +12,7 @@ import { loadSource, looksLikeSvgMarkup } from './source'
 
 let factory: TgfxImageFactory | null = null
 function images(): TgfxImageFactory {
-  factory ??=
-    NitroModules.createHybridObject<TgfxImageFactory>('TgfxImageFactory')
+  factory ??= new TgfxImageFactory()
   return factory
 }
 
@@ -85,9 +84,10 @@ export function imageFromNativeBuffer(
   format: PixelFormat = 'bt601-limited'
 ): TgfxImage {
   'worklet'
-  return NitroModules.createHybridObject<TgfxImageFactory>(
-    'TgfxImageFactory'
-  ).fromNativeBuffer(buffer, format)
+  const ImageFactory = NitroModules.getHybridClass<typeof TgfxImageFactory>(
+    'tgfx.TgfxImageFactory'
+  )
+  return new ImageFactory().fromNativeBuffer(buffer, format)
 }
 
 /** Wrap decoded premultiplied RGBA pixels as a handle. `rowBytes` is the stride in bytes (a multiple of 4), tightly packed when omitted. A native module's own buffer is borrowed - do not write into it while the handle lives; a JS-constructed `ArrayBuffer` is copied. Per-frame like a camera frame: it cannot be derived from or encoded. */
@@ -98,9 +98,10 @@ export function imageFromPixels(
   rowBytes?: number
 ): TgfxImage {
   'worklet'
-  return NitroModules.createHybridObject<TgfxImageFactory>(
-    'TgfxImageFactory'
-  ).fromPixels(pixels, width, height, rowBytes)
+  const ImageFactory = NitroModules.getHybridClass<typeof TgfxImageFactory>(
+    'tgfx.TgfxImageFactory'
+  )
+  return new ImageFactory().fromPixels(pixels, width, height, rowBytes)
 }
 
 /**

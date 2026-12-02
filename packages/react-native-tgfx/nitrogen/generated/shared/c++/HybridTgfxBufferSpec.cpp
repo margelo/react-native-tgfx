@@ -5,19 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxBufferSpec.hpp"
+#include <NitroTgfx/HybridTgfxBufferSpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxBufferSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("id", &HybridTgfxBufferSpec::getId);
-      prototype.registerHybridGetter("size", &HybridTgfxBufferSpec::getSize);
-      prototype.registerHybridGetter("buffer", &HybridTgfxBufferSpec::getBuffer);
-    });
-  }
+  HybridTgfxBufferSpec::~HybridTgfxBufferSpec() = default;
 
 } // namespace margelo::nitro::tgfx

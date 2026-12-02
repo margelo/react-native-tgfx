@@ -5,29 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "HybridTgfxImageFactorySpec.hpp"
+#include <NitroTgfx/HybridTgfxImageFactorySpec.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  void HybridTgfxImageFactorySpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("cachedBytes", &HybridTgfxImageFactorySpec::getCachedBytes);
-      prototype.registerHybridMethod("fromFile", &HybridTgfxImageFactorySpec::fromFile);
-      prototype.registerHybridMethod("fromBytes", &HybridTgfxImageFactorySpec::fromBytes);
-      prototype.registerHybridMethod("fromPixels", &HybridTgfxImageFactorySpec::fromPixels);
-      prototype.registerHybridMethod("fromBase64", &HybridTgfxImageFactorySpec::fromBase64);
-      prototype.registerHybridMethod("fromSvg", &HybridTgfxImageFactorySpec::fromSvg);
-      prototype.registerHybridMethod("fromNativeBuffer", &HybridTgfxImageFactorySpec::fromNativeBuffer);
-      prototype.registerHybridMethod("toSvg", &HybridTgfxImageFactorySpec::toSvg);
-      prototype.registerHybridMethod("savePdf", &HybridTgfxImageFactorySpec::savePdf);
-      prototype.registerHybridMethod("fromScene", &HybridTgfxImageFactorySpec::fromScene);
-      prototype.registerHybridMethod("setCacheLimit", &HybridTgfxImageFactorySpec::setCacheLimit);
-      prototype.registerHybridMethod("getCacheInfo", &HybridTgfxImageFactorySpec::getCacheInfo);
-      prototype.registerHybridMethod("purgeCaches", &HybridTgfxImageFactorySpec::purgeCaches);
-    });
-  }
+  HybridTgfxImageFactorySpec::~HybridTgfxImageFactorySpec() = default;
 
 } // namespace margelo::nitro::tgfx

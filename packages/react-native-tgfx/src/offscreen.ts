@@ -2,18 +2,16 @@
 // React-free: the ReactNode input form lazy-requires the reconciler adapter,
 // so an imperative caller never loads react or react-reconciler.
 import type { ReactNode } from 'react'
-import { NitroModules } from 'react-native-nitro-modules'
 import { compileScene } from './compiler/compile'
 import { SceneWriter } from './compiler/writer'
 import type { SceneNode } from './elements'
 import { Scene } from './scene'
-import type { TgfxImage, TgfxImageFactory } from './specs/TgfxImage.nitro'
+import { type TgfxImage, TgfxImageFactory } from './specs/TgfxImage.nitro'
 import type { ColorSpace } from './types'
 
 let factory: TgfxImageFactory | null = null
 function images(): TgfxImageFactory {
-  factory ??=
-    NitroModules.createHybridObject<TgfxImageFactory>('TgfxImageFactory')
+  factory ??= new TgfxImageFactory()
   return factory
 }
 

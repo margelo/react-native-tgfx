@@ -5,7 +5,6 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import { callback } from 'react-native-nitro-modules'
 import {
   isSharedValue,
   type MaybeSharedValue,
@@ -238,12 +237,10 @@ export function Canvas({
   const prevStringValues = useRef<MaybeSharedValue<string>[]>([])
   const prevGens = useRef<MaybeSharedValue<unknown>[]>([])
   const sentStrings = useRef<string[]>([])
-  const hybridRef = useRef<ReturnType<
-    typeof callback<(ref: TgfxViewRef) => void>
-  > | null>(null)
+  const hybridRef = useRef<((ref: TgfxViewRef) => void) | null>(null)
 
   if (hybridRef.current == null) {
-    hybridRef.current = callback((ref: TgfxViewRef) => {
+    hybridRef.current = (ref: TgfxViewRef) => {
       viewRef.current = ref
       boundBlock.current = null
       // Optional: a JS bundle newer than the native binary would otherwise throw here.
@@ -268,7 +265,7 @@ export function Canvas({
         rootRef.current?.container.pushValues()
       }
       setView(ref)
-    })
+    }
   }
   const hybrid = hybridRef.current
   // Read through a ref: the hybrid callback is created once and must see the latest.

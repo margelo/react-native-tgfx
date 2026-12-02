@@ -60,7 +60,6 @@ import {
   HelperCollisionPanels,
   SdCirclePanel,
 } from './src/shaderExamples';
-import { TgfxCameraEffects } from './src/TgfxCameraEffects';
 import { LittlePrinceScreen } from './src/littlePrince';
 import { ScrollableShapesScreen } from './src/scrollableShapes';
 import { PhysicsScreen } from './src/physics';
@@ -390,7 +389,6 @@ const SCREENS = [
   'gallery',
   'logo',
   'pan',
-  'effects',
   'prince',
   'shapes',
   'physics',
@@ -431,11 +429,6 @@ function Screens() {
       {screen === 'pan' ? (
         <View style={styles.screen} testID="screen-pan">
           <PanScreen />
-        </View>
-      ) : null}
-      {screen === 'effects' ? (
-        <View style={styles.screenDark} testID="screen-effects">
-          <TgfxCameraEffects />
         </View>
       ) : null}
       {screen === 'prince' ? (

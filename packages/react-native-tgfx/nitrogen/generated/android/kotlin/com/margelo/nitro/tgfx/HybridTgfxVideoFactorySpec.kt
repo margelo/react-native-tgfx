@@ -12,6 +12,7 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.tgfx.HybridTgfxVideoFactory
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -27,7 +28,7 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridTgfxVideoFactorySpec: HybridObject() {
   // Properties
-  
+
 
   // Methods
   @DoNotStrip
@@ -46,12 +47,39 @@ abstract class HybridTgfxVideoFactorySpec: HybridObject() {
     // C++ JHybridTgfxVideoFactorySpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridTgfxVideoFactorySpec> = HybridTgfxVideoFactory::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+    /** Creates an instance for JavaScript's `new TgfxVideoFactory(...)`. */
+    fun constructor(): HybridTgfxVideoFactory
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridTgfxVideoFactorySpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridTgfxVideoFactory
+
+    // Constructor
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun constructor_cxx(): HybridTgfxVideoFactorySpec {
+      return HybridTgfxVideoFactory.constructor()
+    }
   }
 }

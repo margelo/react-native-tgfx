@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds tgfx (Metal backend) from source for iOS device (arm64) and Simulator
 # (arm64 + x86_64), merges each slice + its vendored static libs into one archive,
-# and packages both as libtgfx.xcframework which the podspec links via
-# `vendored_frameworks`. Run this once before `pod install`:
+# and packages both as libtgfx.xcframework, the binary target Package.swift
+# links. Run this once before building the app:
 #
 #   bash packages/react-native-tgfx/scripts/build-tgfx-ios.sh
 set -euo pipefail

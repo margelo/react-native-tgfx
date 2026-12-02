@@ -11,7 +11,7 @@ interface BoxedBuffer {
 
 interface Nitro {
   NitroModules?: {
-    createHybridObject?: <T>(name: string) => T
+    getHybridClass?: <T>(name: string) => T
     box?: <T>(obj: T) => BoxedBuffer
   }
 }
@@ -33,13 +33,14 @@ function createBuffer(
   floats: number
 ): { native: TgfxBuffer; boxed: BoxedBuffer } | null {
   const modules = nitro().NitroModules
-  if (modules?.createHybridObject == null || modules.box == null) {
+  if (modules?.getHybridClass == null || modules.box == null) {
     return null
   }
   try {
-    const native = modules
-      .createHybridObject<TgfxBufferFactory>('TgfxBufferFactory')
-      .create(floats)
+    const BufferFactory = modules.getHybridClass<typeof TgfxBufferFactory>(
+      'tgfx.TgfxBufferFactory'
+    )
+    const native = new BufferFactory().create(floats)
     return { native, boxed: modules.box(native) }
   } catch {
     return null

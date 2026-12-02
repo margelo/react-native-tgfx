@@ -5,29 +5,50 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTgfxViewSpec.hpp"
-
-// Forward declaration of `NativeSnapshot` to properly resolve imports.
-namespace margelo::nitro::tgfx { struct NativeSnapshot; }
-// Forward declaration of `NativeSnapshotOptions` to properly resolve imports.
-namespace margelo::nitro::tgfx { struct NativeSnapshotOptions; }
-
-#include <vector>
-#include "NativeSnapshot.hpp"
-#include <NitroModules/Promise.hpp>
-#include <NitroModules/JPromise.hpp>
-#include "JNativeSnapshot.hpp"
+#include <NitroTgfx/private/JHybridTgfxViewSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
+#include <NitroTgfx/private/JNativeSnapshot.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <NitroModules/ArrayBuffer.hpp>
-#include <NitroModules/JArrayBuffer.hpp>
-#include <string>
-#include <NitroModules/JUnit.hpp>
-#include <optional>
-#include "NativeSnapshotOptions.hpp"
-#include "JNativeSnapshotOptions.hpp"
+#include <NitroModules/JNIConverter+ArrayBuffer.hpp>
+#include <NitroModules/JSIConverter+JArrayBuffer.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroTgfx/private/JNativeSnapshotOptions.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  std::shared_ptr<JHybridTgfxViewSpec> JHybridTgfxViewSpec::JavaPart::getJHybridTgfxViewSpec() {
+  JHybridTgfxViewSpec::~JHybridTgfxViewSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridTgfxViewSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("inHierarchy", &JHybridTgfxViewSpec::getInHierarchy, &JHybridTgfxViewSpec::setInHierarchy);
+      clazz.registerHybridProperty("opaque", &JHybridTgfxViewSpec::getOpaque, &JHybridTgfxViewSpec::setOpaque);
+      clazz.registerHybridMethod("setScene", &JHybridTgfxViewSpec::setScene);
+      clazz.registerHybridMethod("invalidate", &JHybridTgfxViewSpec::invalidate);
+      clazz.registerHybridMethod("setValues", &JHybridTgfxViewSpec::setValues);
+      clazz.registerHybridMethod("bindValues", &JHybridTgfxViewSpec::bindValues);
+      clazz.registerHybridMethod("pushValues", &JHybridTgfxViewSpec::pushValues);
+      clazz.registerHybridMethod("setStringValues", &JHybridTgfxViewSpec::setStringValues);
+      clazz.registerHybridMethod("setViewport", &JHybridTgfxViewSpec::setViewport);
+      clazz.registerHybridMethod("setColorSpace", &JHybridTgfxViewSpec::setColorSpace);
+      clazz.registerHybridMethod("hitTest", &JHybridTgfxViewSpec::hitTest);
+      clazz.registerHybridMethod("snapshot", &JHybridTgfxViewSpec::snapshot);
+      clazz.registerHybridMethod("save", &JHybridTgfxViewSpec::save);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridTgfxViewSpec> JHybridTgfxViewSpecJavaPart::getJHybridTgfxViewSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridTgfxViewSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -40,7 +61,13 @@ namespace margelo::nitro::tgfx {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridTgfxViewSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridTgfxViewSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridTgfxViewSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridTgfxViewSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridTgfxViewSpec::JavaPart!");
@@ -55,132 +82,73 @@ namespace margelo::nitro::tgfx {
   }
 
   // Properties
-  bool JHybridTgfxViewSpec::getInHierarchy() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getInHierarchy");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
+  jboolean JHybridTgfxViewSpec::getInHierarchy() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getInHierarchy");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTgfxViewSpec::setInHierarchy(bool inHierarchy) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* inHierarchy */)>("setInHierarchy");
-    method(_javaPart, inHierarchy);
+  void JHybridTgfxViewSpec::setInHierarchy(jboolean inHierarchy) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* inHierarchy */)>("setInHierarchy");
+    __method(_javaPart, CxxPart::getClass(), inHierarchy);
   }
-  bool JHybridTgfxViewSpec::getOpaque() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getOpaque");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
+  jboolean JHybridTgfxViewSpec::getOpaque() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getOpaque");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTgfxViewSpec::setOpaque(bool opaque) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* opaque */)>("setOpaque");
-    method(_javaPart, opaque);
+  void JHybridTgfxViewSpec::setOpaque(jboolean opaque) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* opaque */)>("setOpaque");
+    __method(_javaPart, CxxPart::getClass(), opaque);
   }
 
   // Methods
-  void JHybridTgfxViewSpec::setScene(const std::shared_ptr<ArrayBuffer>& scene, const std::vector<std::string>& strings, std::optional<bool> awaitValues) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<JArrayBuffer::javaobject> /* scene */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* strings */, jni::alias_ref<jni::JBoolean> /* awaitValues */)>("setScene");
-    method(_javaPart, JArrayBuffer::wrap(scene), [&](auto&& __input) {
-      size_t __size = __input.size();
-      jni::local_ref<jni::JArrayClass<jni::JString>> __array = jni::JArrayClass<jni::JString>::newArray(__size);
-      for (size_t __i = 0; __i < __size; __i++) {
-        const auto& __element = __input[__i];
-        auto __elementJni = jni::make_jstring(__element);
-        __array->setElement(__i, *__elementJni);
-      }
-      return __array;
-    }(strings), awaitValues.has_value() ? jni::JBoolean::valueOf(awaitValues.value()) : nullptr);
+  void JHybridTgfxViewSpec::setScene(const jni::local_ref<JArrayBuffer::JavaPart>& scene, const jni::local_ref<jni::JArrayClass<jni::JString>>& strings, const jni::local_ref<JOptional<jni::JBoolean>>& awaitValues) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JArrayBuffer::JavaPart> /* scene */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* strings */, jni::alias_ref<JOptional<jni::JBoolean>> /* awaitValues */)>("setScene");
+    __method(_javaPart, CxxPart::getClass(), scene, strings, awaitValues);
   }
   void JHybridTgfxViewSpec::invalidate() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("invalidate");
-    method(_javaPart);
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("invalidate");
+    __method(_javaPart, CxxPart::getClass());
   }
-  void JHybridTgfxViewSpec::setValues(const std::vector<double>& values) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayDouble> /* values */)>("setValues");
-    method(_javaPart, [&]() {
-      size_t __size = values.size();
-      jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
-      __array->setRegion(0, __size, values.data());
-      return __array;
-    }());
+  void JHybridTgfxViewSpec::setValues(const jni::local_ref<jni::JArrayDouble>& values) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayDouble> /* values */)>("setValues");
+    __method(_javaPart, CxxPart::getClass(), values);
   }
-  void JHybridTgfxViewSpec::bindValues(const std::shared_ptr<ArrayBuffer>& values) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<JArrayBuffer::javaobject> /* values */)>("bindValues");
-    method(_javaPart, JArrayBuffer::wrap(values));
+  void JHybridTgfxViewSpec::bindValues(const jni::local_ref<JArrayBuffer::JavaPart>& values) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JArrayBuffer::JavaPart> /* values */)>("bindValues");
+    __method(_javaPart, CxxPart::getClass(), values);
   }
-  bool JHybridTgfxViewSpec::pushValues() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("pushValues");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
+  jboolean JHybridTgfxViewSpec::pushValues() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("pushValues");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTgfxViewSpec::setStringValues(const std::vector<double>& indices, const std::vector<std::string>& values) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayDouble> /* indices */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* values */)>("setStringValues");
-    method(_javaPart, [&]() {
-      size_t __size = indices.size();
-      jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
-      __array->setRegion(0, __size, indices.data());
-      return __array;
-    }(), [&](auto&& __input) {
-      size_t __size = __input.size();
-      jni::local_ref<jni::JArrayClass<jni::JString>> __array = jni::JArrayClass<jni::JString>::newArray(__size);
-      for (size_t __i = 0; __i < __size; __i++) {
-        const auto& __element = __input[__i];
-        auto __elementJni = jni::make_jstring(__element);
-        __array->setElement(__i, *__elementJni);
-      }
-      return __array;
-    }(values));
+  void JHybridTgfxViewSpec::setStringValues(const jni::local_ref<jni::JArrayDouble>& indices, const jni::local_ref<jni::JArrayClass<jni::JString>>& values) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayDouble> /* indices */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* values */)>("setStringValues");
+    __method(_javaPart, CxxPart::getClass(), indices, values);
   }
-  void JHybridTgfxViewSpec::setViewport(const std::vector<double>& viewport) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JArrayDouble> /* viewport */)>("setViewport");
-    method(_javaPart, [&]() {
-      size_t __size = viewport.size();
-      jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
-      __array->setRegion(0, __size, viewport.data());
-      return __array;
-    }());
+  void JHybridTgfxViewSpec::setViewport(const jni::local_ref<jni::JArrayDouble>& viewport) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayDouble> /* viewport */)>("setViewport");
+    __method(_javaPart, CxxPart::getClass(), viewport);
   }
-  void JHybridTgfxViewSpec::setColorSpace(const std::string& colorSpace) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JString> /* colorSpace */)>("setColorSpace");
-    method(_javaPart, jni::make_jstring(colorSpace));
+  void JHybridTgfxViewSpec::setColorSpace(const jni::local_ref<jni::JString>& colorSpace) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* colorSpace */)>("setColorSpace");
+    __method(_javaPart, CxxPart::getClass(), colorSpace);
   }
-  std::vector<double> JHybridTgfxViewSpec::hitTest(double x, double y, bool precise) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JArrayDouble>(double /* x */, double /* y */, jboolean /* precise */)>("hitTest");
-    auto __result = method(_javaPart, x, y, precise);
-    return [&]() {
-      size_t __size = __result->size();
-      std::vector<double> __vector(__size);
-      __result->getRegion(0, __size, __vector.data());
-      return __vector;
-    }();
+  jni::local_ref<jni::JArrayDouble> JHybridTgfxViewSpec::hitTest(jdouble x, jdouble y, jboolean precise) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayDouble>(jdouble /* x */, jdouble /* y */, jboolean /* precise */)>("hitTest");
+    auto __result = __method(_javaPart, CxxPart::getClass(), x, y, precise);
+    return __result;
   }
-  std::shared_ptr<Promise<NativeSnapshot>> JHybridTgfxViewSpec::snapshot(const NativeSnapshotOptions& options) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<JNativeSnapshotOptions> /* options */)>("snapshot");
-    auto __result = method(_javaPart, JNativeSnapshotOptions::fromCpp(options));
-    return [&]() {
-      auto __promise = Promise<NativeSnapshot>::create();
-      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<JNativeSnapshot>(__boxedResult);
-        __promise->resolve(__result->toCpp());
-      });
-      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-        jni::JniException __jniError(__throwable);
-        __promise->reject(std::make_exception_ptr(__jniError));
-      });
-      return __promise;
-    }();
+  jni::local_ref<JTypedPromise<jni::local_ref<JNativeSnapshot>>> JHybridTgfxViewSpec::snapshot(const jni::local_ref<JNativeSnapshotOptions>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JNativeSnapshot>>>(jni::alias_ref<JNativeSnapshotOptions> /* options */)>("snapshot");
+    auto __result = __method(_javaPart, CxxPart::getClass(), options);
+    return __result;
   }
-  std::shared_ptr<Promise<void>> JHybridTgfxViewSpec::save(const std::string& path, const NativeSnapshotOptions& options) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* path */, jni::alias_ref<JNativeSnapshotOptions> /* options */)>("save");
-    auto __result = method(_javaPart, jni::make_jstring(path), JNativeSnapshotOptions::fromCpp(options));
-    return [&]() {
-      auto __promise = Promise<void>::create();
-      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& /* unit */) {
-        __promise->resolve();
-      });
-      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-        jni::JniException __jniError(__throwable);
-        __promise->reject(std::make_exception_ptr(__jniError));
-      });
-      return __promise;
-    }();
+  jni::local_ref<JTypedPromise<void>> JHybridTgfxViewSpec::save(const jni::local_ref<jni::JString>& path, const jni::local_ref<JNativeSnapshotOptions>& options) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* path */, jni::alias_ref<JNativeSnapshotOptions> /* options */)>("save");
+    auto __result = __method(_javaPart, CxxPart::getClass(), path, options);
+    return __result;
   }
 
 } // namespace margelo::nitro::tgfx

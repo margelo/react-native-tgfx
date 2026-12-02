@@ -16,7 +16,7 @@ export interface FlagBlock {
 
 interface Nitro {
   NitroModules?: {
-    createHybridObject?: <T>(name: string) => T
+    getHybridClass?: <T>(name: string) => T
     box?: <T>(obj: T) => BoxedSlots
   }
 }
@@ -46,12 +46,14 @@ export function makeFlagBlock(
   stringCount = 0
 ): FlagBlock | null {
   const modules = nitro().NitroModules
-  if (modules?.createHybridObject == null || modules.box == null) {
+  if (modules?.getHybridClass == null || modules.box == null) {
     return null
   }
   try {
-    const factory =
-      modules.createHybridObject<TgfxSlotsFactory>('TgfxSlotsFactory')
+    const SlotsFactory = modules.getHybridClass<typeof TgfxSlotsFactory>(
+      'tgfx.TgfxSlotsFactory'
+    )
+    const factory = new SlotsFactory()
     const slots = factory.create(size, valueCount, stringCount)
     return {
       bytes: new Uint8Array(slots.flags),

@@ -5,15 +5,35 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTgfxVideoSpec.hpp"
-
-
-
-
+#include <NitroTgfx/private/JHybridTgfxVideoSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::tgfx {
 
-  std::shared_ptr<JHybridTgfxVideoSpec> JHybridTgfxVideoSpec::JavaPart::getJHybridTgfxVideoSpec() {
+  JHybridTgfxVideoSpec::~JHybridTgfxVideoSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridTgfxVideoSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("duration", &JHybridTgfxVideoSpec::getDuration);
+      clazz.registerHybridProperty("framerate", &JHybridTgfxVideoSpec::getFramerate);
+      clazz.registerHybridProperty("rotation", &JHybridTgfxVideoSpec::getRotation);
+      clazz.registerHybridProperty("width", &JHybridTgfxVideoSpec::getWidth);
+      clazz.registerHybridProperty("height", &JHybridTgfxVideoSpec::getHeight);
+      clazz.registerHybridProperty("currentTime", &JHybridTgfxVideoSpec::getCurrentTime);
+      clazz.registerHybridProperty("paused", &JHybridTgfxVideoSpec::getPaused, &JHybridTgfxVideoSpec::setPaused);
+      clazz.registerHybridProperty("looping", &JHybridTgfxVideoSpec::getLooping, &JHybridTgfxVideoSpec::setLooping);
+      clazz.registerHybridProperty("volume", &JHybridTgfxVideoSpec::getVolume, &JHybridTgfxVideoSpec::setVolume);
+      clazz.registerHybridMethod("seek", &JHybridTgfxVideoSpec::seek);
+      clazz.registerHybridMethod("updateFrame", &JHybridTgfxVideoSpec::updateFrame);
+      clazz.registerHybridMethod("release", &JHybridTgfxVideoSpec::release);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridTgfxVideoSpec> JHybridTgfxVideoSpecJavaPart::getJHybridTgfxVideoSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridTgfxVideoSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -26,7 +46,11 @@ namespace margelo::nitro::tgfx {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridTgfxVideoSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridTgfxVideoSpec::CxxPart::getClass() {
+    return JHybridTgfxVideoSpec::JavaPart::javaClassStatic();
+  }
+
+  std::shared_ptr<JHybridObject> JHybridTgfxVideoSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridTgfxVideoSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridTgfxVideoSpec::JavaPart!");
@@ -41,77 +65,77 @@ namespace margelo::nitro::tgfx {
   }
 
   // Properties
-  double JHybridTgfxVideoSpec::getDuration() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getDuration");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getDuration() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getDuration");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  double JHybridTgfxVideoSpec::getFramerate() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getFramerate");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getFramerate() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getFramerate");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  double JHybridTgfxVideoSpec::getRotation() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getRotation");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getRotation() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getRotation");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  double JHybridTgfxVideoSpec::getWidth() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getWidth");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getWidth() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getWidth");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  double JHybridTgfxVideoSpec::getHeight() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getHeight");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getHeight() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getHeight");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  double JHybridTgfxVideoSpec::getCurrentTime() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getCurrentTime");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::getCurrentTime() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getCurrentTime");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  bool JHybridTgfxVideoSpec::getPaused() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getPaused");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
-  }
-  void JHybridTgfxVideoSpec::setPaused(bool paused) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* paused */)>("setPaused");
-    method(_javaPart, paused);
-  }
-  bool JHybridTgfxVideoSpec::getLooping() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getLooping");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
-  }
-  void JHybridTgfxVideoSpec::setLooping(bool looping) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* looping */)>("setLooping");
-    method(_javaPart, looping);
-  }
-  double JHybridTgfxVideoSpec::getVolume() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getVolume");
-    auto __result = method(_javaPart);
+  jboolean JHybridTgfxVideoSpec::getPaused() {
+    static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("getPaused");
+    auto __result = __method(_javaPart);
     return __result;
   }
-  void JHybridTgfxVideoSpec::setVolume(double volume) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* volume */)>("setVolume");
-    method(_javaPart, volume);
+  void JHybridTgfxVideoSpec::setPaused(jboolean paused) {
+    static const auto __method = CxxPart::getClass()->getMethod<void(jboolean /* paused */)>("setPaused");
+    __method(_javaPart, paused);
+  }
+  jboolean JHybridTgfxVideoSpec::getLooping() {
+    static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("getLooping");
+    auto __result = __method(_javaPart);
+    return __result;
+  }
+  void JHybridTgfxVideoSpec::setLooping(jboolean looping) {
+    static const auto __method = CxxPart::getClass()->getMethod<void(jboolean /* looping */)>("setLooping");
+    __method(_javaPart, looping);
+  }
+  jdouble JHybridTgfxVideoSpec::getVolume() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getVolume");
+    auto __result = __method(_javaPart);
+    return __result;
+  }
+  void JHybridTgfxVideoSpec::setVolume(jdouble volume) {
+    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* volume */)>("setVolume");
+    __method(_javaPart, volume);
   }
 
   // Methods
-  void JHybridTgfxVideoSpec::seek(double millis) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* millis */)>("seek");
-    method(_javaPart, millis);
+  void JHybridTgfxVideoSpec::seek(jdouble millis) {
+    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* millis */)>("seek");
+    __method(_javaPart, millis);
   }
-  double JHybridTgfxVideoSpec::updateFrame() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("updateFrame");
-    auto __result = method(_javaPart);
+  jdouble JHybridTgfxVideoSpec::updateFrame() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("updateFrame");
+    auto __result = __method(_javaPart);
     return __result;
   }
   void JHybridTgfxVideoSpec::release() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("release");
-    method(_javaPart);
+    static const auto __method = CxxPart::getClass()->getMethod<void()>("release");
+    __method(_javaPart);
   }
 
 } // namespace margelo::nitro::tgfx

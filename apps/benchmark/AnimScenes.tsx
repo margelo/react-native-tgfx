@@ -10,7 +10,6 @@
 //                   rotation: tgfx <Group picture>; skia <Picture>.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { PixelRatio, StyleSheet } from 'react-native';
-import { callback } from 'react-native-nitro-modules';
 import {
   useAnimatedReaction,
   useDerivedValue,
@@ -150,13 +149,13 @@ export function TgfxImperativeView({
   const detach = useRef<(() => void) | null>(null);
   const attached = useRef(onAttached);
   attached.current = onAttached;
-  const hybrid = useRef<ReturnType<typeof callback<(ref: TgfxViewRef) => void>> | null>(null);
+  const hybrid = useRef<((ref: TgfxViewRef) => void) | null>(null);
   if (hybrid.current == null) {
-    hybrid.current = callback((ref: TgfxViewRef) => {
+    hybrid.current = (ref: TgfxViewRef) => {
       detach.current?.();
       detach.current = scene.attach(ref);
       attached.current?.();
-    });
+    };
   }
   useEffect(
     () => () => {

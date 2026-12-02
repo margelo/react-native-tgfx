@@ -54,7 +54,7 @@ jobs:
       # Every workspace package, not a hardcoded one: a package this loop does
       # not know about is a package with no gate.
       - name: Run TypeScript (tsc)
-        run: for p in packages/*/; do (cd "$p" && bun run typecheck); done
+        run: for p in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do (cd "$p" && bun run typecheck); done
 
   lint:
     name: Lint TypeScript (eslint, prettier)
@@ -70,10 +70,10 @@ jobs:
 
       # `lint`/`format` rewrite files, so the packages run their checking pair.
       - name: Run ESLint in packages
-        run: for p in packages/*/; do (cd "$p" && bun run lint:check); done
+        run: for p in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do (cd "$p" && bun run lint:check); done
 
       - name: Run Prettier in packages
-        run: for p in packages/*/; do (cd "$p" && bun run format:check); done
+        run: for p in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do (cd "$p" && bun run format:check); done
 
       # The apps' `lint` is a plain `eslint .`; errors fail, warnings do not.
       - name: Run ESLint in example

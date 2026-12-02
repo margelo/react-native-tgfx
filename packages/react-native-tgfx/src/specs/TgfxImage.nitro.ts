@@ -1,4 +1,12 @@
-import type { HybridObject, UInt64 } from 'react-native-nitro-modules'
+import {
+  Android,
+  iOS,
+  type HybridObject,
+  type UInt64,
+} from 'react-native-nitro-modules'
+
+export * from '#nitro/TgfxImage'
+export * from '#nitro/TgfxImageFactory'
 
 /**
  * How a hardware buffer's YUV planes map to RGB. `rgba` means the buffer is not
@@ -38,10 +46,9 @@ export type Orientation =
  * string table stops scaling with image bytes and a re-commit costs no hashing
  * and no decode. Bytes never travel as base64.
  */
-export interface TgfxImage extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({ language: 'c++', allowMultipleImplementations: true })
+@Android({ language: 'c++', allowMultipleImplementations: true })
+export declare class TgfxImage extends HybridObject {
   /** Registry id written into the draw program. 0 once disposed. */
   readonly handle: number
   readonly width: number
@@ -136,10 +143,23 @@ export interface TgfxImage extends HybridObject<{
  * thread and resolves once the pixels are ready, so no frame ever blocks on a
  * decode.
  */
-export interface TgfxImageFactory extends HybridObject<{
-  ios: 'c++'
-  android: 'c++'
-}> {
+@iOS({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxImageFactory',
+    include: '"HybridTgfxImageFactory.hpp"',
+  },
+})
+@Android({
+  language: 'c++',
+  implementation: {
+    className: 'HybridTgfxImageFactory',
+    include: '"HybridTgfxImageFactory.hpp"',
+  },
+})
+export declare class TgfxImageFactory extends HybridObject {
+  public constructor()
+
   /**
    * A local file path or `file://` URI. The bytes never reach JS.
    *

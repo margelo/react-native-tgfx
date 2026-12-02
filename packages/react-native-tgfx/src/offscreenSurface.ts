@@ -1,15 +1,12 @@
-import { NitroModules } from 'react-native-nitro-modules'
-import type {
-  TgfxOffscreenSurface,
+import {
+  type TgfxOffscreenSurface,
   TgfxOffscreenSurfaceFactory,
 } from './specs/TgfxOffscreenSurface.nitro'
 import type { ColorSpace } from './types'
 
 let factory: TgfxOffscreenSurfaceFactory | null = null
 function surfaces(): TgfxOffscreenSurfaceFactory {
-  factory ??= NitroModules.createHybridObject<TgfxOffscreenSurfaceFactory>(
-    'TgfxOffscreenSurfaceFactory'
-  )
+  factory ??= new TgfxOffscreenSurfaceFactory()
   return factory
 }
 

@@ -5,21 +5,35 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTgfxVideoFactorySpec.hpp"
-
-// Forward declaration of `HybridTgfxVideoSpec` to properly resolve imports.
-namespace margelo::nitro::tgfx { class HybridTgfxVideoSpec; }
-
+#include <NitroTgfx/private/JHybridTgfxVideoFactorySpec.hpp>
+#include <NitroTgfx/private/JHybridTgfxVideoSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <memory>
-#include "HybridTgfxVideoSpec.hpp"
-#include <NitroModules/Promise.hpp>
-#include <NitroModules/JPromise.hpp>
-#include "JHybridTgfxVideoSpec.hpp"
-#include <string>
 
 namespace margelo::nitro::tgfx {
 
-  std::shared_ptr<JHybridTgfxVideoFactorySpec> JHybridTgfxVideoFactorySpec::JavaPart::getJHybridTgfxVideoFactorySpec() {
+  JHybridTgfxVideoFactorySpec::~JHybridTgfxVideoFactorySpec() = default;
+
+  std::shared_ptr<JHybridTgfxVideoFactorySpec> JHybridTgfxVideoFactorySpec::constructor() {
+    static const auto __method = JHybridTgfxVideoFactorySpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridTgfxVideoFactorySpecJavaPart>()>("constructor_cxx");
+    auto __result = __method(JHybridTgfxVideoFactorySpec::JavaPart::javaClassStatic());
+    return JNIConverter<std::shared_ptr<JHybridTgfxVideoFactorySpec>, jni::local_ref<JHybridTgfxVideoFactorySpecJavaPart>>::fromJNI(__result);
+  }
+
+  const std::shared_ptr<const HybridClass>& JHybridTgfxVideoFactorySpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("load", &JHybridTgfxVideoFactorySpec::load);
+      clazz.registerHybridConstructor(&JHybridTgfxVideoFactorySpec::constructor);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridTgfxVideoFactorySpec> JHybridTgfxVideoFactorySpecJavaPart::getJHybridTgfxVideoFactorySpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridTgfxVideoFactorySpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -32,7 +46,13 @@ namespace margelo::nitro::tgfx {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridTgfxVideoFactorySpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridTgfxVideoFactorySpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridTgfxVideoFactorySpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridTgfxVideoFactorySpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridTgfxVideoFactorySpec::JavaPart!");
@@ -47,24 +67,13 @@ namespace margelo::nitro::tgfx {
   }
 
   // Properties
-  
+
 
   // Methods
-  std::shared_ptr<Promise<std::shared_ptr<HybridTgfxVideoSpec>>> JHybridTgfxVideoFactorySpec::load(const std::string& uri) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>(jni::alias_ref<jni::JString> /* uri */)>("load");
-    auto __result = method(_javaPart, jni::make_jstring(uri));
-    return [&]() {
-      auto __promise = Promise<std::shared_ptr<HybridTgfxVideoSpec>>::create();
-      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<JHybridTgfxVideoSpec::JavaPart>(__boxedResult);
-        __promise->resolve(__result->getJHybridTgfxVideoSpec());
-      });
-      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-        jni::JniException __jniError(__throwable);
-        __promise->reject(std::make_exception_ptr(__jniError));
-      });
-      return __promise;
-    }();
+  jni::local_ref<JTypedPromise<jni::local_ref<JHybridTgfxVideoSpecJavaPart>>> JHybridTgfxVideoFactorySpec::load(const jni::local_ref<jni::JString>& uri) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JHybridTgfxVideoSpecJavaPart>>>(jni::alias_ref<jni::JString> /* uri */)>("load");
+    auto __result = __method(_javaPart, CxxPart::getClass(), uri);
+    return __result;
   }
 
 } // namespace margelo::nitro::tgfx

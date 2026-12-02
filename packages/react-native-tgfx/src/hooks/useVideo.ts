@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Image as RNImage } from 'react-native'
-import { NitroModules } from 'react-native-nitro-modules'
 import type { SharedValueLike } from '../compiler/values'
 import { startUiFrameLoop } from '../reanimated/frameLoop'
 import { requireReanimated, worklets } from '../reanimated/peer'
-import type { TgfxVideo, TgfxVideoFactory } from '../specs/TgfxVideo.nitro'
+import { type TgfxVideo, TgfxVideoFactory } from '../specs/TgfxVideo.nitro'
 import type { ImageLike } from '../types'
 
 let factory: TgfxVideoFactory | null = null
 function videos(): TgfxVideoFactory {
-  factory ??=
-    NitroModules.createHybridObject<TgfxVideoFactory>('TgfxVideoFactory')
+  factory ??= new TgfxVideoFactory()
   return factory
 }
 
