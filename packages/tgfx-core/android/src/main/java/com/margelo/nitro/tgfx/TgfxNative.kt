@@ -94,6 +94,7 @@ internal object TgfxNative {
   )
 
   external fun hasPendingSnapshot(ptr: Long): Boolean
+  external fun hasPendingResize(ptr: Long): Boolean
   external fun destroy(ptr: Long)
 
   /** The `AHardwareBuffer*` a [HardwareBuffer] wraps; valid only while that object is open. */

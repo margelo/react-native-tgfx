@@ -65,9 +65,6 @@ function pixel(shot: Raw, fx: number, fy: number): number[] {
   ];
 }
 
-const RESIZE_LAGS_ON_ANDROID =
-  'Android: after a resize the canvas keeps drawing at its previous size until the next resize';
-
 describe('canvas view lifecycle', () => {
   test('unmounts and remounts to the same frame', async () => {
     await render(
@@ -105,12 +102,7 @@ describe('canvas view lifecycle', () => {
   });
 
   for (const composite of ['texture', 'layer'] as const) {
-    const resizeTitle = `a ${composite} canvas follows its layout when the view is resized`;
-    if (Platform.OS === 'android') {
-      test.skip(resizeTitle, RESIZE_LAGS_ON_ANDROID);
-      continue;
-    }
-    test(resizeTitle, async () => {
+    test(`a ${composite} canvas follows its layout when the view is resized`, async () => {
       let canvas: React.RefObject<CanvasHandle | null> | null = null;
 
       function Sized({ size }: { size: number }) {
@@ -148,11 +140,10 @@ describe('canvas view lifecycle', () => {
       await render(<Sized size={160} />);
       await sleep(700);
       const medium = await read(canvas!.current);
-      console.log(
-        `TGFX_RESIZE composite=${composite} 200=${large.width}x${large.height} 120=${small.width}x${small.height} 160=${medium.width}x${medium.height}`,
-      );
       expect(small.width / large.width).toBeCloseTo(0.6, 1);
       expect(small.height / large.height).toBeCloseTo(0.6, 1);
+      expect(medium.width / large.width).toBeCloseTo(0.8, 1);
+      expect(medium.height / large.height).toBeCloseTo(0.8, 1);
       expect(pixel(small, 0.5, 0.5)).toEqual([0x34, 0xc7, 0x59, 0xff]);
       expect(pixel(small, 0.05, 0.05)).toEqual([0xff, 0xff, 0xff, 0xff]);
     });

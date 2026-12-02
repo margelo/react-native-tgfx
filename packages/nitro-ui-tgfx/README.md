@@ -45,8 +45,6 @@ The engine lives in `packages/tgfx-core`: the C++ renderer, the iOS and Android 
 
 tgfx renders with Vulkan by default. Add `TgfxVulkan=OFF` to the app's `android/gradle.properties` to use OpenGL ES instead.
 
-Known issue: when a canvas changes size after it mounts, Android keeps drawing it at its previous size, stretched to the new one, until its size changes again.
-
 To build the GPU device and the font table before the first canvas mounts, call `Tgfx.prewarm()` from `Application.onCreate`, or from your `NitroActivity` before `super.onCreate`. It returns immediately: it sets up NitroUI's native library loader on the calling thread and does the rest on tgfx's render thread. On iOS, set `TgfxPrewarm` to `YES` in the app's `Info.plist`.
 
 ## Differences from react-native-tgfx

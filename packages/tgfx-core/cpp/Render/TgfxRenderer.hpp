@@ -78,6 +78,8 @@ class TgfxRenderer {
 
   void onResize();
 
+  void onResize(int width, int height);
+
   void setPixelRatio(float ratio);
 
   /// A root zoom/pan the renderer owns: a pinch costs one write and a redraw,
@@ -110,6 +112,10 @@ class TgfxRenderer {
 
   bool snapshotPending() const {
     return snapshotPending_.load(std::memory_order_acquire);
+  }
+
+  bool resizePending() const {
+    return resizeRedraw_.load(std::memory_order_acquire);
   }
 
   void releaseWindow();
@@ -187,6 +193,11 @@ class TgfxRenderer {
   bool cacheLimitApplied_ = false;
   mutable std::mutex mutex_;
   std::atomic<bool> surfaceDirty_{false};
+  int resizeWidth_ = 0;
+  int resizeHeight_ = 0;
+  int resizeRedraws_ = 0;
+  bool freshWindow_ = false;
+  std::atomic<bool> resizeRedraw_{false};
   std::atomic<float> pixelRatio_{1.0f};
   std::atomic<bool> opaque_{false};
   std::atomic<uint64_t> version_{1};

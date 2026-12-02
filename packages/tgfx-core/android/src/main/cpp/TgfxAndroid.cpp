@@ -184,10 +184,11 @@ Java_com_margelo_nitro_tgfx_TgfxNative_surfaceCreated(JNIEnv* env, jobject,
 
 JNIEXPORT void JNICALL
 Java_com_margelo_nitro_tgfx_TgfxNative_surfaceChanged(JNIEnv*, jobject,
-                                                      jlong ptr, jint, jint) {
+                                                      jlong ptr, jint width,
+                                                      jint height) {
   auto* view = asView(ptr);
   if (view != nullptr) {
-    view->renderer.onResize();
+    view->renderer.onResize(width, height);
   }
 }
 
@@ -473,6 +474,13 @@ Java_com_margelo_nitro_tgfx_TgfxNative_hasPendingSnapshot(JNIEnv*, jobject,
                                                           jlong ptr) {
   auto* view = asView(ptr);
   return view != nullptr && view->renderer.snapshotPending() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_margelo_nitro_tgfx_TgfxNative_hasPendingResize(JNIEnv*, jobject,
+                                                        jlong ptr) {
+  auto* view = asView(ptr);
+  return view != nullptr && view->renderer.resizePending() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL

@@ -4,6 +4,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.view.Choreographer
 import android.view.Surface
 import android.view.View
 import android.view.ViewTreeObserver
@@ -83,6 +84,12 @@ internal class TgfxRenderTarget {
       val ptr = nativePtr
       if (ptr != 0L) {
         TgfxNative.draw(ptr)
+        if (TgfxNative.hasPendingResize(ptr)) {
+          val choreographer = Choreographer.getInstance()
+          choreographer.removeFrameCallback(resizeFrame)
+          choreographer.postFrameCallback(resizeFrame)
+          return
+        }
         // A readback needs its frame; safe because a lost or replaced context is terminal for one.
         if (TgfxNative.hasPendingSnapshot(ptr)) {
           handler.post(this)
@@ -90,6 +97,8 @@ internal class TgfxRenderTarget {
       }
     }
   }
+
+  private val resizeFrame: Choreographer.FrameCallback = Choreographer.FrameCallback { drawRunnable.run() }
 
   fun setScene(scene: ByteBuffer, strings: Array<String>, awaitValues: Boolean) {
     withPtr { TgfxNative.setScene(it, scene, strings, awaitValues) }
@@ -235,7 +244,8 @@ internal class TgfxRenderTarget {
         TgfxNative.surfaceCreated(ptr, surface)
         TgfxNative.surfaceChanged(ptr, width, height)
         TgfxNative.setPixelRatio(ptr, density)
-        TgfxNative.draw(ptr)
+        handler.removeCallbacks(drawRunnable)
+        drawRunnable.run()
       }
     }
   }
@@ -247,7 +257,8 @@ internal class TgfxRenderTarget {
       if (ptr != 0L && generation == surfaceGeneration) {
         TgfxNative.surfaceChanged(ptr, width, height)
         TgfxNative.setPixelRatio(ptr, density)
-        TgfxNative.draw(ptr)
+        handler.removeCallbacks(drawRunnable)
+        drawRunnable.run()
       }
     }
   }
