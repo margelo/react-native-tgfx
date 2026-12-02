@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridFrameOutput.kt b/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridFrameOutput.kt
-index cadecc1565cdc3a838ecf1ce75ca725771b7a83f..e781156d0c6f6ff17393839d8bf13068ed7b2abe 100644
+index 41ddfad..c8cbaa0 100644
 --- a/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridFrameOutput.kt
 +++ b/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridFrameOutput.kt
 @@ -39,11 +39,14 @@ class HybridFrameOutput(
@@ -17,7 +17,7 @@ index cadecc1565cdc3a838ecf1ce75ca725771b7a83f..e781156d0c6f6ff17393839d8bf13068
    private var onFrame: ((HybridFrameSpec) -> Boolean)? = null
      set(value) {
        field = value
-@@ -109,6 +112,8 @@ class HybridFrameOutput(
+@@ -108,6 +111,8 @@ class HybridFrameOutput(
    /**
     * Sets or removes the ImageAnalyzer, depending on `onFrame`.
     */

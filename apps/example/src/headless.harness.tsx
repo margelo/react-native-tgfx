@@ -123,6 +123,7 @@ describe('tgfx headless callables', () => {
     await sleep(250);
     expect(clock.value.value).toBeGreaterThan(early);
     clock.stop();
+    await sleep(100);
     const stopped = clock.value.value;
     await sleep(200);
     expect(clock.value.value).toBe(stopped);

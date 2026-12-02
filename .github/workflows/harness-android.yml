@@ -181,7 +181,7 @@ jobs:
       - name: Run Harness E2E tests
         id: harness
         continue-on-error: true
-        uses: callstackincubator/react-native-harness@v1.4.0
+        uses: callstackincubator/react-native-harness@v1.6.0
         with:
           runner: ci-emu
           projectRoot: apps/example
