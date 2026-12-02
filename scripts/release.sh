@@ -32,6 +32,10 @@ ensure_github_token
 
 for pkg in $(node -p "require('./package.json').workspaces.filter(w => w.startsWith('packages/')).join(' ')"); do
   [ -d "$pkg" ] || continue
+  if [ "$(node -p "require('./$pkg/package.json').private === true")" = true ]; then
+    echo "Skipping '$(basename "$pkg")': it is private"
+    continue
+  fi
   if [ -n "$(npm view "$(basename "$pkg")@$1" version 2>/dev/null)" ]; then
     echo "Skipping '$(basename "$pkg")': $1 is already on NPM"
     continue

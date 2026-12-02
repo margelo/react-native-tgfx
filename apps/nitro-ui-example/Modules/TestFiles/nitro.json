@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "testfiles"
+  ],
+  "apple": {
+    "moduleName": "TestFiles"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "testfiles"
+    ],
+    "cxxLibName": "TestFiles"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}

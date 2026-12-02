@@ -5,12 +5,15 @@
 #include <vector>
 
 #include <NitroTgfx/HybridTgfxFontsSpec.hpp>
+#include "PlatformAsset.hpp"
 
 namespace margelo::nitro::tgfx {
 
 class HybridTgfxFonts : public HybridTgfxFontsSpec {
  public:
-  HybridTgfxFonts() = default;
+  HybridTgfxFonts() {
+    tgfxrn::attachPlatform();
+  }
 
   Promise<std::string> registerFromFile(const std::string& path,
                                         const std::string& family) override;

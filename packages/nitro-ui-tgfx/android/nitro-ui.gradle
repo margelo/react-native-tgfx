@@ -1,0 +1,7 @@
+android.defaultConfig {
+  consumerProguardFiles "${buildscript.sourceFile.parent}/consumer-rules.pro"
+  externalNativeBuild.cmake {
+    arguments "-DTGFX_RN_VULKAN=${project.findProperty('TgfxVulkan') ?: 'ON'}"
+  }
+}
+android.sourceSets.main.java.srcDir("${buildscript.sourceFile.parent}/../core/android/src/main/java")

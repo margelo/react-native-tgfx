@@ -1,0 +1,6 @@
+{
+  "name": "TgfxNitroUI",
+  "modules": [
+    "Modules/*"
+  ]
+}

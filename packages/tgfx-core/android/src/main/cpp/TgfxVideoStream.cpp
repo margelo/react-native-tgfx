@@ -18,6 +18,7 @@
 #include <mutex>
 
 #include "ImageRegistry.hpp"
+#include "PlatformAsset.hpp"
 #include "tgfx/core/Image.h"
 #include "tgfx/core/ImageBuffer.h"
 #include "tgfx/core/YUVData.h"
@@ -441,6 +442,7 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL Java_com_margelo_nitro_tgfx_TgfxNative_videoStreamCreate(
     JNIEnv*, jobject, jint width, jint height, jobject listener) {
+  tgfxrn::attachPlatform();
   auto reader = makeReader(width, height, listener);
   if (reader == nullptr) {
     return 0;

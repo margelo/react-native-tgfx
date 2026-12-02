@@ -1,0 +1,29 @@
+{
+  "name": "nitro-ui-tgfx-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node ../../scripts/sync-core.mjs && nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "test:ios": "bash scripts/run-suite.sh ios",
+    "test:android": "bash scripts/run-suite.sh android",
+    "generate:assets": "bun scripts/generate-assets.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "app-testfiles": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-cli": "0.2.0",
+    "nitro-ui-core": "0.2.0",
+    "nitro-ui-navigation": "0.2.0",
+    "nitro-ui-renderer": "0.2.0",
+    "nitro-ui-tgfx": "workspace:*",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

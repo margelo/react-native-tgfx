@@ -1,0 +1,30 @@
+{
+  "include": ["src", "core/src"],
+  "exclude": [
+    "core/src/**/*.test.ts",
+    "core/src/**/*.test.tsx",
+    "core/src/testing"
+  ],
+  "compilerOptions": {
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "preserve",
+    "lib": ["esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "esnext",
+    "types": ["nitro-ui-runtime"],
+    "verbatimModuleSyntax": true
+  }
+}

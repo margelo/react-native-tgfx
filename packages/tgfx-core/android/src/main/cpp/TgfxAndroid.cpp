@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "Log.hpp"
+#include "PlatformAsset.hpp"
 #include "Prewarm.hpp"
 #include "Snapshot.hpp"
 #include "TgfxRenderer.hpp"
@@ -144,11 +145,13 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL
 Java_com_margelo_nitro_tgfx_TgfxNative_create(JNIEnv*, jobject) {
+  tgfxrn::attachPlatform();
   return reinterpret_cast<jlong>(new AndroidTgfxView());
 }
 
 JNIEXPORT void JNICALL
 Java_com_margelo_nitro_tgfx_TgfxNative_prewarm(JNIEnv*, jobject) {
+  tgfxrn::attachPlatform();
   tgfxrn::prewarm();
 }
 

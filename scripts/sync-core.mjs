@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const core = join(root, 'packages', 'tgfx-core')
-const frameworks = ['react-native-tgfx']
+const frameworks = ['react-native-tgfx', 'nitro-ui-tgfx']
 const skipped = ['cpp/tests', 'cpp/third_party/tgfx', 'docs', 'scripts', 'node_modules', 'build', 'tsconfig.json']
 const kept = ['cpp/third_party/tgfx/include', 'cpp/third_party/tgfx/LICENSE.txt']
 

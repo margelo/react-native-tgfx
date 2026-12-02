@@ -18,6 +18,7 @@ CPP_DIRS=(
   packages/tgfx-core/ios
   packages/tgfx-core/android/src/main/cpp
   packages/react-native-tgfx/android/src/main/cpp
+  packages/nitro-ui-tgfx/android/src/main/cpp
   packages/react-native-tgfx-vision-camera/cpp
   packages/react-native-tgfx-vision-camera/android/src/main/cpp
 )

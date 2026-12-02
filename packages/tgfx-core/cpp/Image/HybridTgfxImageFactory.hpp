@@ -5,12 +5,15 @@
 #include <vector>
 
 #include <NitroTgfx/HybridTgfxImageFactorySpec.hpp>
+#include "PlatformAsset.hpp"
 
 namespace margelo::nitro::tgfx {
 
 class HybridTgfxImageFactory : public HybridTgfxImageFactorySpec {
  public:
-  HybridTgfxImageFactory() = default;
+  HybridTgfxImageFactory() {
+    tgfxrn::attachPlatform();
+  }
 
   Promise<std::shared_ptr<HybridTgfxImageSpec>> fromFile(const std::string& path) override;
   Promise<std::shared_ptr<HybridTgfxImageSpec>> fromBytes(const ArrayBuffer& bytes) override;

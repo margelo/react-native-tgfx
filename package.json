@@ -3,7 +3,9 @@
   "private": true,
   "workspaces": [
     "packages/react-native-tgfx",
+    "packages/nitro-ui-tgfx",
     "apps/*",
+    "apps/nitro-ui-example/Modules/*",
     "docs"
   ],
   "scripts": {
@@ -48,6 +50,10 @@
         "out": [
           {
             "file": "packages/react-native-tgfx/package.json",
+            "path": "version"
+          },
+          {
+            "file": "packages/nitro-ui-tgfx/package.json",
             "path": "version"
           }
         ]

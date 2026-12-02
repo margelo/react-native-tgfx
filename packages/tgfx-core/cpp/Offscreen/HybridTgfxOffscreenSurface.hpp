@@ -6,6 +6,7 @@
 #include <NitroTgfx/HybridTgfxOffscreenSurfaceFactorySpec.hpp>
 #include <NitroTgfx/HybridTgfxOffscreenSurfaceSpec.hpp>
 #include "OffscreenSurface.hpp"
+#include "PlatformAsset.hpp"
 
 namespace margelo::nitro::tgfx {
 
@@ -48,7 +49,9 @@ class HybridTgfxOffscreenSurface : public HybridTgfxOffscreenSurfaceSpec {
 
 class HybridTgfxOffscreenSurfaceFactory : public HybridTgfxOffscreenSurfaceFactorySpec {
  public:
-  HybridTgfxOffscreenSurfaceFactory() = default;
+  HybridTgfxOffscreenSurfaceFactory() {
+    tgfxrn::attachPlatform();
+  }
 
   std::shared_ptr<HybridTgfxOffscreenSurfaceSpec> create(double width, double height,
                                                          double pixelRatio, bool opaque,
