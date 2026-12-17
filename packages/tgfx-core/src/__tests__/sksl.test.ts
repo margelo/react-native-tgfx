@@ -217,3 +217,10 @@ half4 main(float2 p) { return half4(weights[0]); }
 `)
   ).toThrow(/not arrays/)
 })
+
+test('a main parameter named fragCoord is not declared a second time', () => {
+  const t = transpileShader(
+    'half4 main(float2 fragCoord) { return half4(fragCoord.x); }'
+  )
+  expect(t.body).toBe('return vec4(fragCoord.x);')
+})
