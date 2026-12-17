@@ -294,6 +294,11 @@ export function Canvas({
           awaitValues
         )
         sentStrings.current = strings.slice()
+        // The view keeps its last push across setScene and applies it by slot
+        // index, and without a driver nothing else will replace it.
+        if (AnimationDriver == null) {
+          rootRef.current?.container.pushValues()
+        }
       }
       if (!sameValueSet(prevValues.current, vals)) {
         prevValues.current = vals.slice()
