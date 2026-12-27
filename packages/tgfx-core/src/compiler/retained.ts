@@ -54,6 +54,23 @@ interface Entry {
 const NONE: number[] = []
 
 /** The compiler's side of a retained canvas: which chunks the engine holds. */
+// Declared before the class: this file is a worklet file, where a function is
+// captured by value when its user is defined, so nothing here may be used before
+// its own definition.
+function newEntry(parent: number): Entry {
+  return {
+    node: null,
+    ctx: ROOT_CTX,
+    kids: NONE,
+    slots: NONE,
+    stringSlots: NONE,
+    parent,
+    seen: 0,
+    hot: false,
+    hotBelow: 0,
+  }
+}
+
 export class RetainedScene {
   readonly entries = new Map<number, Entry>()
   commit = 0
@@ -96,20 +113,6 @@ interface Job {
   path: number[]
   /** False for an unchanged chunk that is only walked to reach the hot ones below it. */
   write: boolean
-}
-
-function newEntry(parent: number): Entry {
-  return {
-    node: null,
-    ctx: ROOT_CTX,
-    kids: NONE,
-    slots: NONE,
-    stringSlots: NONE,
-    parent,
-    seen: 0,
-    hot: false,
-    hotBelow: 0,
-  }
 }
 
 function samePaint(a: PaintInput, b: PaintInput): boolean {
@@ -235,6 +238,17 @@ function writeRefs(w: SceneWriter, nodes: Node[], ctx: CompileCtx): number {
   return count
 }
 
+function walkList(scene: RetainedScene, w: SceneWriter, nodes: Node[]): void {
+  let count = 0
+  for (const node of nodes) {
+    if (KIND_OF[node.type] === undefined) {
+      continue
+    }
+    visit(scene, w, node, null, count)
+    count++
+  }
+}
+
 /** An unchanged chunk's children, visited under the contexts they already hold. */
 function walk(scene: RetainedScene, w: SceneWriter, job: Job): void {
   const node = job.node
@@ -259,15 +273,28 @@ function walk(scene: RetainedScene, w: SceneWriter, job: Job): void {
   walkList(scene, w, node.children)
 }
 
-function walkList(scene: RetainedScene, w: SceneWriter, nodes: Node[]): void {
-  let count = 0
-  for (const node of nodes) {
-    if (KIND_OF[node.type] === undefined) {
-      continue
+/** Swap in a re-written chunk's children and slots, dropping what it no longer names. */
+function settle(
+  scene: RetainedScene,
+  w: SceneWriter,
+  entry: Entry,
+  slots: number[],
+  stringSlots: number[]
+): void {
+  const before = entry.kids
+  entry.kids = scene.kids
+  for (let i = 0; i < before.length; i++) {
+    const kid = scene.entries.get(before[i]!)
+    // Its parent was just written and did not list it, so it left the tree.
+    if (kid !== undefined && kid.seen !== scene.commit) {
+      release(scene, w, before[i]!)
     }
-    visit(scene, w, node, null, count)
-    count++
   }
+  // Retain before release: a slot both lists name must not touch zero in between.
+  w.retainSlots(slots, stringSlots)
+  w.releaseSlots(entry.slots, entry.stringSlots)
+  entry.slots = slots
+  entry.stringSlots = stringSlots
 }
 
 function write(scene: RetainedScene, w: SceneWriter, job: Job): void {
@@ -308,30 +335,6 @@ function write(scene: RetainedScene, w: SceneWriter, job: Job): void {
     entry.hot = hot
     addHot(scene, entry.parent, hot ? 1 : -1)
   }
-}
-
-/** Swap in a re-written chunk's children and slots, dropping what it no longer names. */
-function settle(
-  scene: RetainedScene,
-  w: SceneWriter,
-  entry: Entry,
-  slots: number[],
-  stringSlots: number[]
-): void {
-  const before = entry.kids
-  entry.kids = scene.kids
-  for (let i = 0; i < before.length; i++) {
-    const kid = scene.entries.get(before[i]!)
-    // Its parent was just written and did not list it, so it left the tree.
-    if (kid !== undefined && kid.seen !== scene.commit) {
-      release(scene, w, before[i]!)
-    }
-  }
-  // Retain before release: a slot both lists name must not touch zero in between.
-  w.retainSlots(slots, stringSlots)
-  w.releaseSlots(entry.slots, entry.stringSlots)
-  entry.slots = slots
-  entry.stringSlots = stringSlots
 }
 
 function sameWords(a: Float64Array, b: Float64Array): boolean {

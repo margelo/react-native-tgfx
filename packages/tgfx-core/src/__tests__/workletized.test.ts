@@ -27,6 +27,7 @@ const WORKLETIZED = [
   'compiler/filters.ts',
   'compiler/image.ts',
   'compiler/paint.ts',
+  'compiler/retained.ts',
   'compiler/sksl.ts',
   'compiler/text.ts',
   'compiler/transform.ts',
