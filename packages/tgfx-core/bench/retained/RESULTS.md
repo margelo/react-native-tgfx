@@ -1,10 +1,10 @@
-# Retained mode - host numbers
+# Retained mode - numbers
 
 Whole programs (`main`) against `<Canvas retained>` (this branch), per commit.
 
-Host only: Apple M5 Max, macOS 27.2, Metal, bun 1.4.2. No phone was attached,
-so there is no frames-per-second figure here and the absolute times are far
-below a phone's. Read the ratios.
+Host: Apple M5 Max, macOS 27.2, Metal, bun 1.4.2. The absolute times are far
+below a phone's: read the ratios. Frames per second are under
+[On device](#on-device).
 
 ## Scenes
 
@@ -39,7 +39,8 @@ again, so the next frame rasterises every path mask, shapes every paragraph
 and records every `picture` again. A retained commit leaves those nodes alone.
 
 `mixed-noop` on `main` is a hash and nothing else - the program is identical,
-so the renderer already skips it.
+so the renderer already skips it. Not while an animated value is bound, though:
+see `noop` under [On device](#on-device).
 
 ## JS thread
 
@@ -68,6 +69,67 @@ Bytes handed to the view per commit:
 | text-heavy | 187,258 | 9,872 |
 | chart-pan | 340,870 | 743 |
 | direct-select | 184,048 | 320 |
+
+## On device
+
+Galaxy M14 5G - Exynos 1330, Mali-G68, Android 15, 90 Hz. Release build,
+Hermes, `apps/benchmark`: the engine `tgfxr` is tgfx with `retained`, and the
+`ret-*` scenes are the ones above laid out for a phone. Before is the same
+build without `retained`, after is with it.
+
+Every scene commits from React while a UI-thread rotation keeps the canvas
+drawing on every frame, so Present FPS - frames that reach the screen - shows
+what the commits cost. `no commits` is the same scene left alone: what it
+costs to draw. Two runs of each, the order of before and after swapped between
+them: the mean, then each run.
+
+| scene | before | after | no commits |
+|---|---|---|---|
+| `select` - about 2,000 nodes, the selection moves on every frame | 18.5 (19.7, 17.4) | 42.0 (34.3, 49.8) | 38 to 60 |
+| `noop` - the same scene re-rendered on every frame, nothing changed | 21.6 (21.4, 21.9) | 41.7 (33.8, 49.6) | 38 to 60 |
+| `all` - the same scene, all 660 shapes change colour on every frame | 17.2 (17.4, 17.1) | 36.8 (30.4, 43.3) | 38 to 60 |
+| `tap` - the same scene, 4 commits a second | 46.5 (36.5, 56.6) | 38.5 (37.6, 39.4) | 38 to 60 |
+| `text` - 600 paragraphs, a highlight bar moves on every frame | 14.5 (12.7, 16.3) | 80.6 (90.4, 70.8) | 73 to 90 |
+| `chart` - 1,800 nodes in a `<Group picture>`, a crosshair moves on every frame | 13.9 (11.4, 16.3) | 35.5 (35.5, 35.5) | 35 |
+| `direct` - 2,000 plain shapes as the canvas's own children, one moves on every frame | 88.6 (87.4, 89.8) | 90.2 (90.0, 90.5) | 90 |
+
+Commits React got through a second, the JS time of one, and the render
+thread's CPU (100 is one core). Mean of the two runs:
+
+| scene | commits/s, before | commits/s, after | JS ms/commit, before | JS ms/commit, after | render thread %, before | render thread %, after |
+|---|---|---|---|---|---|---|
+| `select` | 26 | 57 | 38.2 | 17.0 | 128 | 114 |
+| `noop` | 35 | 61 | 28.0 | 15.6 | 150 | 112 |
+| `all` | 26 | 22 | 38.4 | 44.5 | 133 | 116 |
+| `tap` | 4 | 4 | 38.0 | 24.5 | 142 | 120 |
+| `text` | 69 | 88 | 14.3 | 8.5 | 108 | 102 |
+| `chart` | 28 | 78 | 35.2 | 12.4 | 114 | 14 |
+| `direct` | 36 | 47 | 28.2 | 21.4 | 49 | 30 |
+
+- Every run started at thermal status 0 to 2. Within about 20 s of a heavy run
+  the phone caps its big cores, to 60-64% on most rows and less hard on the
+  lighter ones, in both modes.
+- `select`, `noop`, `all` and `tap` are one scene, and that scene is
+  render-bound on this phone. With no commits it drew at 38 fps in three runs
+  and at 60 in the fourth, where the cap was 80% rather than 64%. Its rows
+  swing the same way, and `tap` shows nothing else: four commits a second cost
+  neither mode a visible frame.
+- `noop`: a whole-program canvas cannot skip an unchanged commit while an
+  animated value is bound. The re-encode writes the value's current number
+  into the program, so its hash differs.
+- `all`: when every node changes, a retained commit costs more JS than a
+  whole-program one.
+
+The raw tables, with each row's thermal status and CPU cap, are
+`apps/benchmark/bench/results-2026-12-27-samsung-90hz-retained-pass1-raw.md`
+and `-pass2-raw.md`. To run them again:
+
+    cd apps/benchmark
+    node bench/run.mjs --engines tgfx,tgfxr --views surface \
+      --scenes ret-select,ret-select-idle,ret-text,ret-text-idle,ret-chart,ret-chart-idle,ret-direct,ret-direct-idle,ret-tap,ret-all,ret-noop \
+      --cool 0.95 --cool-status 1 --cool-timeout 240
+
+and once more with `--engines tgfxr,tgfx`.
 
 ## What it costs
 
