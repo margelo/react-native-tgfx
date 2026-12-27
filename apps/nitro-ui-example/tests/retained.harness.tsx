@@ -70,6 +70,8 @@ function frame(drawn: Uint8Array[], step: number): Uint8Array {
 }
 
 describe('retained canvas', () => {
+  // The canvas warns about a fallback once per process, so a later test would
+  // not see it again. This asks the view itself.
   test('the native view takes deltas', async () => {
     const views: (TgfxViewRef | null)[] = [null];
     await render(

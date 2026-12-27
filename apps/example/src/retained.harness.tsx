@@ -1,6 +1,15 @@
 import React from 'react';
-import { describe, expect, render, test } from 'react-native-harness';
-import { Circle, Fill, Group, Path, Rect } from 'react-native-tgfx';
+import { View } from 'react-native';
+import { describe, expect, render, test, waitFor } from 'react-native-harness';
+import {
+  Circle,
+  Fill,
+  Group,
+  Path,
+  Rect,
+  TgfxNativeView,
+  type TgfxViewRef,
+} from 'react-native-tgfx';
 import { Stage, sameFrame, stageBytes } from './testSupport';
 
 // One scene in three states: a prop changes, then one node goes and another arrives.
@@ -61,6 +70,29 @@ function frame(drawn: Uint8Array[], step: number): Uint8Array {
 }
 
 describe('retained canvas', () => {
+  // The canvas warns about a fallback once per process, so a retried run would
+  // not see it again. This asks the view itself.
+  test('the native view takes deltas', async () => {
+    const views: (TgfxViewRef | null)[] = [null];
+    const attach = (ref: TgfxViewRef) => {
+      views[0] = ref;
+    };
+    await render(
+      <View style={{ width: 60, height: 60 }}>
+        <TgfxNativeView
+          inHierarchy={true}
+          opaque={true}
+          style={{ flex: 1 }}
+          hybridRef={attach}
+        />
+      </View>,
+    );
+    await waitFor(() => {
+      expect(views[0]).not.toBe(null);
+    });
+    expect(typeof views[0]?.setRetainedScene).toBe('function');
+  });
+
   for (const route of ['reconciler', 'direct'] as const) {
     test(`draws every commit as a whole-program canvas does, ${route} path`, async () => {
       const warnings: string[] = [];
