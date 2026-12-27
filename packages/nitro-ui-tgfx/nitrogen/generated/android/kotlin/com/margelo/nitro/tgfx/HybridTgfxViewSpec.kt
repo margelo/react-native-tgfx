@@ -50,6 +50,10 @@ abstract class HybridTgfxViewSpec: com.margelo.nitro.renderer.HybridViewSpec() {
 
   @DoNotStrip
   @Keep
+  abstract fun setRetainedScene(delta: Callback<() -> ArrayBuffer>, strings: Array<String>, awaitValues: Boolean?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun invalidate(): Unit
 
   @DoNotStrip

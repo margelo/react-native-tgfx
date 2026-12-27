@@ -50,6 +50,14 @@ final class HybridTgfxView: HybridTgfxViewSpec {
                        strings: strings, awaitValues: awaitValues ?? false)
   }
 
+  func setRetainedScene(delta: any Callback<(), ArrayBuffer>, strings: [String], awaitValues: Bool?) throws {
+    let delta = try delta.callSync()
+    guard let data = delta.data else { return }
+    let words = UnsafeRawPointer(data).assumingMemoryBound(to: Double.self)
+    metalView.setRetainedScene(words, count: delta.size / MemoryLayout<Double>.size,
+                               strings: strings, awaitValues: awaitValues ?? false)
+  }
+
   func invalidate() throws {
     metalView.requestRender()
   }

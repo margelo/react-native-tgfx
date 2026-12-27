@@ -61,6 +61,13 @@ function refOf(view: TgfxView): TgfxViewRef {
     },
     setScene: (scene, strings, awaitValues) =>
       view.setScene(() => scene, strings, awaitValues),
+    // A native build that predates retained mode has no such method. Leaving
+    // it off the ref too is what makes <Canvas retained> send whole programs.
+    setRetainedScene:
+      (view as Partial<TgfxView>).setRetainedScene == null
+        ? undefined
+        : (delta, strings, awaitValues) =>
+            view.setRetainedScene(() => delta, strings, awaitValues),
     invalidate: () => view.invalidate(),
     setValues: (values) => view.setValues(values),
     bindValues: (values) => view.bindValues(() => values),

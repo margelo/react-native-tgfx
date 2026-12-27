@@ -19,6 +19,7 @@ public protocol HybridTgfxViewSpec_protocol: HybridTgfxViewSpec_base, HybridObje
 
   // Methods
   func setScene(scene: any Callback<(), ArrayBuffer>, strings: [String], awaitValues: Bool?) throws -> Void
+  func setRetainedScene(delta: any Callback<(), ArrayBuffer>, strings: [String], awaitValues: Bool?) throws -> Void
   func invalidate() throws -> Void
   func setValues(values: [Double]) throws -> Void
   func bindValues(values: any Callback<(), ArrayBuffer>) throws -> Void

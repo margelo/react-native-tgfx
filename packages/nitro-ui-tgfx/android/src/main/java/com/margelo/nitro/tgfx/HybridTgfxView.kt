@@ -106,6 +106,10 @@ class HybridTgfxView private constructor(
     target.setScene(scene.callSync().getBuffer(false), strings, awaitValues == true)
   }
 
+  override fun setRetainedScene(delta: Callback<() -> ArrayBuffer>, strings: Array<String>, awaitValues: Boolean?) {
+    target.setRetainedScene(delta.callSync().getBuffer(false), strings, awaitValues == true)
+  }
+
   override fun invalidate() {
     target.requestRender()
   }
