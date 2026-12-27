@@ -100,6 +100,10 @@ class HybridTgfxView(private val context: ThemedReactContext) :
     target.setScene(scene.getBuffer(false), strings, awaitValues == true)
   }
 
+  override fun setRetainedScene(delta: ArrayBuffer, strings: Array<String>, awaitValues: Boolean?) {
+    target.setRetainedScene(delta.getBuffer(false), strings, awaitValues == true)
+  }
+
   override fun invalidate() {
     target.requestRender()
   }

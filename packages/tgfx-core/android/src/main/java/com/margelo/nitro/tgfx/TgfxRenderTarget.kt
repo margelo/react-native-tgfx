@@ -105,6 +105,11 @@ internal class TgfxRenderTarget {
     requestRender()
   }
 
+  fun setRetainedScene(delta: ByteBuffer, strings: Array<String>, awaitValues: Boolean) {
+    withPtr { TgfxNative.setRetainedScene(it, delta, strings, awaitValues) }
+    requestRender()
+  }
+
   fun setOpaque(opaque: Boolean) {
     withPtr { TgfxNative.setOpaque(it, opaque) }
     requestRender()

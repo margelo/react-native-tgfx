@@ -1,4 +1,4 @@
-import { beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import React, { StrictMode, useEffect, useLayoutEffect, useState } from 'react'
 import TestRenderer, { act } from 'react-test-renderer'
 import { nativeMocks } from '../../core/src/testing/nativeMocks'
@@ -12,6 +12,26 @@ let pushed: number[][] = []
 let viewports: [number, number, number][] = []
 let invalidated = 0
 
+interface Delta {
+  reset: boolean
+  chunks: number[]
+  deleted: number
+}
+let deltas: Delta[] = []
+/** Whether the view about to mount has a native side that knows retained deltas. */
+let retainedView = true
+
+function readDelta(buffer: ArrayBuffer): Delta {
+  const words = new Float64Array(buffer)
+  const chunks: number[] = []
+  let at = 4
+  for (let i = 0; i < words[3]!; i++) {
+    chunks.push(words[at]!)
+    at += 6 + words[at + 1]! + words[at + 2]! * 2 + words[at + 3]! * 2
+  }
+  return { reset: (words[2]! & 1) === 1, chunks, deleted: words[at]! }
+}
+
 function FakeView({ hybridRef }: { hybridRef: (ref: unknown) => void }): null {
   useEffect(() => {
     hybridRef({
@@ -19,6 +39,12 @@ function FakeView({ hybridRef }: { hybridRef: (ref: unknown) => void }): null {
         const words = new Float64Array(buffer)
         scenes.push(Array.from(words.subarray(0, words[1])))
       },
+      ...(retainedView
+        ? {
+            setRetainedScene: (buffer: ArrayBuffer) =>
+              deltas.push(readDelta(buffer)),
+          }
+        : {}),
       setValues: (values: number[]) => pushed.push(values.slice()),
       setViewport: (viewport: number[]) =>
         viewports.push([viewport[0]!, viewport[1]!, viewport[2]!]),
@@ -85,6 +111,8 @@ async function render(
 }
 
 beforeEach(() => {
+  deltas = []
+  retainedView = true
   scenes = []
   pushed = []
   viewports = []
@@ -1166,4 +1194,178 @@ test('Image with a failing source warns and stays empty', async () => {
   } finally {
     nativeMocks.hybridObject = previous
   }
+})
+
+function Row({ hot }: { hot: number }): React.ReactElement {
+  return (
+    <Group transform={[{ translateX: 8 }]}>
+      {[0, 1, 2].map((k) => (
+        <Rect
+          key={k}
+          x={k * 12}
+          y={0}
+          width={10}
+          height={10}
+          color={k === hot ? 'black' : 'red'}
+        />
+      ))}
+    </Group>
+  )
+}
+
+async function update(
+  tree: TestRenderer.ReactTestRenderer,
+  element: React.ReactElement
+): Promise<void> {
+  await act(async () => {
+    tree.update(element)
+  })
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  })
+}
+
+test('a retained canvas sends the scene once, then only what changed', async () => {
+  const tree = await render(
+    <Canvas retained>
+      <Row hot={0} />
+    </Canvas>
+  )
+  expect(scenes).toEqual([])
+  const first = deltas.at(-1)!
+  expect(first.reset).toBe(true)
+  // The root list, the group and three rects.
+  expect(first.chunks.length).toBe(5)
+
+  deltas = []
+  await update(
+    tree,
+    <Canvas retained>
+      <Row hot={2} />
+    </Canvas>
+  )
+
+  expect(deltas.length).toBe(1)
+  expect(deltas[0]!.reset).toBe(false)
+  // Two rects changed colour, under the one group React cloned above them.
+  expect(deltas[0]!.chunks.length).toBe(3)
+  expect(deltas[0]!.deleted).toBe(0)
+})
+
+test('a retained re-render that draws the same thing sends nothing', async () => {
+  const tree = await render(
+    <Canvas retained>
+      <Row hot={1} />
+    </Canvas>
+  )
+  deltas = []
+  await update(
+    tree,
+    <Canvas retained>
+      <Row hot={1} />
+    </Canvas>
+  )
+
+  expect(deltas).toEqual([])
+  expect(scenes).toEqual([])
+})
+
+test('plain host children take the reconciler-free path and still send deltas', async () => {
+  const shapes = (hot: number) =>
+    [0, 1, 2, 3].map((k) => (
+      <Rect
+        key={k}
+        x={k * 12}
+        y={0}
+        width={10}
+        height={10}
+        color={k === hot ? 'black' : 'red'}
+      />
+    ))
+  const tree = await render(<Canvas retained>{shapes(0)}</Canvas>)
+  expect(deltas.at(-1)!.chunks.length).toBe(5)
+
+  deltas = []
+  await update(tree, <Canvas retained>{shapes(3)}</Canvas>)
+
+  expect(deltas.length).toBe(1)
+  // The two rects whose colour moved; the root list did not change.
+  expect(deltas[0]!.chunks.length).toBe(2)
+})
+
+test('a native build without retained deltas falls back to whole programs', async () => {
+  retainedView = false
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const tree = await render(
+      <Canvas retained>
+        <Row hot={0} />
+      </Canvas>
+    )
+    expect(scenes.length).toBeGreaterThan(0)
+    expect(deltas).toEqual([])
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes('retained'))
+    ).toBe(true)
+
+    scenes = []
+    await update(
+      tree,
+      <Canvas retained>
+        <Row hot={2} />
+      </Canvas>
+    )
+    expect(scenes.length).toBe(1)
+  } finally {
+    warn.mockRestore()
+  }
+})
+
+test('a canvas without the prop never sends a delta', async () => {
+  await render(
+    <Canvas>
+      <Row hot={0} />
+    </Canvas>
+  )
+  expect(scenes.length).toBeGreaterThan(0)
+  expect(deltas).toEqual([])
+})
+
+function HandledRetained({ label }: { label: string }): React.ReactElement {
+  box = useNode()
+  return (
+    <Canvas retained>
+      <Group>
+        <Rect ref={box} x={0} y={0} width={10} height={10} color="red" />
+        <Text x={0} y={30} text={label} fontSize={12} />
+      </Group>
+    </Canvas>
+  )
+}
+
+test('a handle write on a retained canvas patches its slot and sends no delta', async () => {
+  await render(<HandledRetained label="a" />)
+  deltas = []
+  pushed = []
+
+  await act(async () => box.set({ x: 120 }))
+
+  expect(deltas).toEqual([])
+  expect(pushed.at(-1)![0]).toBe(120)
+})
+
+test('a handle write survives a commit that re-sends other nodes', async () => {
+  const tree = await render(<HandledRetained label="a" />)
+  await act(async () => box.set({ x: 120 }))
+  deltas = []
+  pushed = []
+
+  await update(tree, <HandledRetained label="b" />)
+
+  // The label changed; the handled rect is written again too, since a handle can
+  // change a node with no new element, and its slots stay where they were.
+  expect(deltas.length).toBe(1)
+  expect(deltas[0]!.reset).toBe(false)
+  await act(async () => box.set({ x: 140 }))
+  expect(pushed.at(-1)![0]).toBe(140)
 })

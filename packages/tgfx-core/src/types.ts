@@ -689,6 +689,23 @@ export interface CanvasProps extends CanvasViewProps {
    */
   colorSpace?: ColorSpace
   /**
+   * Experimental. Keep the scene on the native side and send only what a commit
+   * changed.
+   *
+   * By default every commit re-encodes the whole tree and the engine reads the
+   * whole program back, so changing one node of two thousand costs two
+   * thousand. With `retained`, each node is its own chunk: a commit carries the
+   * chunks that changed, the engine re-reads only those, and everything else
+   * keeps what it had built - parsed paths, shaped text, recorded pictures.
+   *
+   * Animating a SharedValue prop never re-encoded anything and is the same in
+   * both modes. This is for the other half: nodes whose props change through
+   * React, and scenes that add and remove nodes.
+   *
+   * **Read once, when the canvas mounts.**
+   */
+  retained?: boolean
+  /**
    * Render without an alpha channel: the layer composites without blending and
    * the engine clears to opaque black. Anything behind the canvas stops showing
    * through.

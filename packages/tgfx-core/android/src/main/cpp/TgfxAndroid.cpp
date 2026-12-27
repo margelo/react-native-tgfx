@@ -284,6 +284,44 @@ Java_com_margelo_nitro_tgfx_TgfxNative_setScene(JNIEnv* env, jobject, jlong ptr,
 }
 
 JNIEXPORT void JNICALL
+Java_com_margelo_nitro_tgfx_TgfxNative_setRetainedScene(JNIEnv* env, jobject, jlong ptr,
+                                                        jobject deltaBuffer,
+                                                        jobjectArray stringList,
+                                                        jboolean awaitValues) {
+  auto* view = asView(ptr);
+  if (view == nullptr || deltaBuffer == nullptr) {
+    return;
+  }
+  // Valid for this call only, as in setScene: the renderer copies each chunk it keeps.
+  auto* words = static_cast<const double*>(
+      env->GetDirectBufferAddress(deltaBuffer));
+  auto bytes = env->GetDirectBufferCapacity(deltaBuffer);
+  if (words == nullptr || bytes <= 0) {
+    return;
+  }
+  std::vector<std::string> strings;
+  if (stringList != nullptr) {
+    jsize count = env->GetArrayLength(stringList);
+    strings.reserve(static_cast<size_t>(count));
+    for (jsize i = 0; i < count; i++) {
+      auto item = reinterpret_cast<jstring>(
+          env->GetObjectArrayElement(stringList, i));
+      const char* chars = item != nullptr
+                              ? env->GetStringUTFChars(item, nullptr)
+                              : nullptr;
+      strings.emplace_back(chars != nullptr ? chars : "");
+      if (chars != nullptr) {
+        env->ReleaseStringUTFChars(item, chars);
+      }
+      env->DeleteLocalRef(item);
+    }
+  }
+  view->renderer.setRetainedScene(
+      std::span<const double>(words, static_cast<size_t>(bytes) / sizeof(double)),
+      strings, awaitValues == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
 Java_com_margelo_nitro_tgfx_TgfxNative_setOpaque(JNIEnv*, jobject, jlong ptr,
                                                  jboolean opaque) {
   auto* view = asView(ptr);

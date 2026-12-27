@@ -29,6 +29,13 @@ final class HybridTgfxView: HybridTgfxViewSpec, RecyclableView {
                        strings: strings, awaitValues: awaitValues ?? false)
   }
 
+  func setRetainedScene(delta: ArrayBuffer, strings: [String], awaitValues: Bool?) throws {
+    guard let data = delta.data else { return }
+    let words = UnsafeRawPointer(data).assumingMemoryBound(to: Double.self)
+    metalView.setRetainedScene(words, count: delta.size / MemoryLayout<Double>.size,
+                               strings: strings, awaitValues: awaitValues ?? false)
+  }
+
   func prepareForRecycle() {
     dropPending = false
     metalView.clearScene()

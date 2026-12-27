@@ -43,6 +43,13 @@ namespace margelo::nitro::tgfx {
     }
   }
 
+  void HybridTgfxViewSpecSwift::setRetainedScene(const ArrayBuffer& delta, const swift::Array<swift::String>& strings, const swift::Optional<bool>& awaitValues) {
+    auto __result = _swiftPart.setRetainedScene(delta, strings, awaitValues);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridTgfxViewSpecSwift::invalidate() {
     auto __result = _swiftPart.invalidate();
     if (__result.hasError()) [[unlikely]] {
@@ -138,6 +145,7 @@ namespace margelo::nitro::tgfx {
       clazz.registerHybridProperty("inHierarchy", &HybridTgfxViewSpecSwift::getInHierarchy, &HybridTgfxViewSpecSwift::setInHierarchy);
       clazz.registerHybridProperty("opaque", &HybridTgfxViewSpecSwift::getOpaque, &HybridTgfxViewSpecSwift::setOpaque);
       clazz.registerHybridMethod("setScene", &HybridTgfxViewSpecSwift::setScene);
+      clazz.registerHybridMethod("setRetainedScene", &HybridTgfxViewSpecSwift::setRetainedScene);
       clazz.registerHybridMethod("invalidate", &HybridTgfxViewSpecSwift::invalidate);
       clazz.registerHybridMethod("setValues", &HybridTgfxViewSpecSwift::setValues);
       clazz.registerHybridMethod("bindValues", &HybridTgfxViewSpecSwift::bindValues);

@@ -143,6 +143,9 @@ void TgfxRenderer::setScene(std::span<const double> words,
     pendingScene_.assign(words.begin(), words.end());
     pendingStrings_ = strings_;
     scenePending_ = true;
+    // A whole program replaces whatever deltas were waiting.
+    pendingDelta_ = RetainedDelta();
+    deltaPending_ = false;
     sceneAwaitsValues_ = awaitValues;
     sceneAwaitGen_ = valuesGen_;
     // A re-encode bakes current values as literals and may reassign slot
@@ -153,12 +156,52 @@ void TgfxRenderer::setScene(std::span<const double> words,
   version_.fetch_add(1, std::memory_order_release);
 }
 
+void TgfxRenderer::setRetainedScene(std::span<const double> words,
+                                    const std::vector<std::string>& strings,
+                                    bool awaitValues) {
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<int32_t> stringSlots;
+    if (!pendingDelta_.merge(words, strings, &stringSlots)) {
+      return;
+    }
+    deltaPending_ = true;
+    // A whole program still waiting is superseded: the delta's reset covers it.
+    pendingScene_.clear();
+    pendingStrings_.reset();
+    scenePending_ = false;
+    sceneHash_ = 0;
+    if (awaitValues) {
+      // Sticky across merged deltas: one that needs a push holds all of them.
+      sceneAwaitsValues_ = true;
+      sceneAwaitGen_ = valuesGen_;
+    }
+    // A rewritten chunk bakes the current text as its literal, and a freed
+    // slot may have a new owner: an older push must not outrank either. Slots
+    // of chunks left alone keep what was pushed.
+    bool cleared = false;
+    for (int32_t slot : stringSlots) {
+      auto at = static_cast<size_t>(slot);
+      if (at < stringPushed_.size() && stringPushed_[at] != 0) {
+        stringPushed_[at] = 0;
+        cleared = true;
+      }
+    }
+    if (cleared) {
+      stringGen_++;
+    }
+  }
+  version_.fetch_add(1, std::memory_order_release);
+}
+
 void TgfxRenderer::clearScene() {
   {
     std::lock_guard<std::mutex> lock(mutex_);
     pendingScene_.clear();
     pendingStrings_.reset();
     scenePending_ = false;
+    pendingDelta_ = RetainedDelta();
+    deltaPending_ = false;
     sceneAwaitsValues_ = false;
     sceneHash_ = 0;
     cachesDirty_ = true;
@@ -319,6 +362,8 @@ bool TgfxRenderer::draw() {
   }
   std::shared_ptr<tgfx::Window> window;
   bool hasScene = false;
+  bool hasDelta = false;
+  RetainedDelta delta;
   bool dropCaches = false;
   bool resizeArmed = false;
   bool freshWindow = false;
@@ -344,25 +389,51 @@ bool TgfxRenderer::draw() {
     dropCaches = cachesDirty_;
     cachesDirty_ = false;
     // A held program keeps the previous one on screen until its values land.
-    if (scenePending_ && !(sceneAwaitsValues_ && valuesGen_ == sceneAwaitGen_)) {
+    bool held = sceneAwaitsValues_ && valuesGen_ == sceneAwaitGen_;
+    if (scenePending_ && !held) {
       drawScene_.swap(pendingScene_);
       drawStrings_ = std::move(pendingStrings_);
       scenePending_ = false;
       sceneAwaitsValues_ = false;
       hasScene = true;
+    } else if (deltaPending_ && !held) {
+      delta = std::move(pendingDelta_);
+      pendingDelta_ = RetainedDelta();
+      deltaPending_ = false;
+      sceneAwaitsValues_ = false;
+      hasDelta = true;
     }
   }
+  if (dropCaches) {
+    drawRetained_ = false;
+  }
   // A replay would reuse a layout memoised against the old epoch's typeface, so recompile.
-  if (!hasScene && fontEpoch != compiledFontEpoch_ && drawStrings_ != nullptr) {
+  bool fontsMoved = fontEpoch != compiledFontEpoch_;
+  if (!hasScene && !hasDelta && !drawRetained_ && fontsMoved && drawStrings_ != nullptr) {
     hasScene = true;
   }
   compiledFontEpoch_ = fontEpoch;
   if (dropCaches) {
     scene_.clearCaches();
   }
+  if (hasDelta) {
+    TGFXRN_TRACE("tgfx.applyRetained");
+    scene_.applyRetained(std::move(delta));
+    drawRetained_ = true;
+    // The chunks are the scene now; a font move re-reads them, not a stale program.
+    drawScene_.clear();
+    drawStrings_.reset();
+  }
+  if (drawRetained_ && fontsMoved && !dropCaches) {
+    scene_.recompileRetainedText();
+  }
   if (hasScene) {
     TGFXRN_TRACE("tgfx.setScene");
     scene_.setScene(drawScene_, *drawStrings_);
+    drawRetained_ = false;
+    usesImages_.store(scene_.usesImages(), std::memory_order_release);
+    usesText_.store(scene_.usesText(), std::memory_order_release);
+  } else if (hasDelta || (drawRetained_ && fontsMoved)) {
     usesImages_.store(scene_.usesImages(), std::memory_order_release);
     usesText_.store(scene_.usesText(), std::memory_order_release);
   } else if (dropCaches) {

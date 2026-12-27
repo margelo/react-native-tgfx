@@ -157,6 +157,15 @@ public final class HybridTgfxViewSpec_cxx {
     }
   }
 
+  public final func setRetainedScene(delta: ArrayBuffer, strings: [String], awaitValues: Bool?) -> bridge.Result_void {
+    do {
+      try __implementation.setRetainedScene(delta: delta, strings: strings, awaitValues: awaitValues)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func invalidate() -> bridge.Result_void {
     do {
       try __implementation.invalidate()

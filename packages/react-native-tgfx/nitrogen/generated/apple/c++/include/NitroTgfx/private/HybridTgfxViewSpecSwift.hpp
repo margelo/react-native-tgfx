@@ -62,6 +62,7 @@ namespace margelo::nitro::tgfx {
     void setOpaque(bool opaque);
     // Methods
     void setScene(const ArrayBuffer& scene, const swift::Array<swift::String>& strings, const swift::Optional<bool>& awaitValues);
+    void setRetainedScene(const ArrayBuffer& delta, const swift::Array<swift::String>& strings, const swift::Optional<bool>& awaitValues);
     void invalidate();
     void setValues(const swift::Array<double>& values);
     void bindValues(const ArrayBuffer& values);

@@ -62,7 +62,7 @@ export interface CompileResult {
 
 type Opacity = number | MaybeSharedValue<number>
 
-interface CompileCtx {
+export interface CompileCtx {
   paint: PaintInput
   opacity: Opacity
 }
@@ -138,7 +138,7 @@ function pushKind(
   )
 }
 
-const KIND_OF: Record<string, number | undefined> = {
+export const KIND_OF: Record<string, number | undefined> = {
   [NodeType.Group]: Kind.Group,
   [NodeType.Rect]: Kind.Rect,
   [NodeType.RoundedRect]: Kind.RRect,
@@ -645,7 +645,7 @@ function writePathEffects(
   }
 }
 
-function writeDrawing(
+export function writeDrawing(
   w: SceneWriter,
   node: Node,
   ctx: CompileCtx,
@@ -891,14 +891,18 @@ function writeClip(w: SceneWriter, clip: ClipRect | string): void {
   }
 }
 
-const ROOT_CTX: CompileCtx = { paint: {}, opacity: 1 }
+export const ROOT_CTX: CompileCtx = { paint: {}, opacity: 1 }
 
 /// The recursive edge is a parameter, not a closure: the worklet factories
 /// evaluate in file order, so a container writer cannot capture writeNodes.
-type WriteNodes = (w: SceneWriter, nodes: Node[], ctx: CompileCtx) => number
+export type WriteNodes = (
+  w: SceneWriter,
+  nodes: Node[],
+  ctx: CompileCtx
+) => number
 
 /// A mask node: its mode, then the mask child list, then the content list.
-function writeMask(
+export function writeMask(
   w: SceneWriter,
   node: Node,
   ctx: CompileCtx,
@@ -972,7 +976,7 @@ function writeGrain(w: SceneWriter, p: Record<string, unknown>): void {
   }
 }
 
-function writeGroup(
+export function writeGroup(
   w: SceneWriter,
   node: Node,
   ctx: CompileCtx,
@@ -1027,7 +1031,7 @@ function writeGroup(
   }
 }
 
-function writeCameraFrame(
+export function writeCameraFrame(
   w: SceneWriter,
   node: Node,
   ctx: CompileCtx,

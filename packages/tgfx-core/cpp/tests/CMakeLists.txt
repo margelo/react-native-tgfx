@@ -39,3 +39,21 @@ add_executable(AllocBench AllocBench.cpp ../Scene/TgfxScene.cpp ../Path/SvgPath.
                ../Render/TgfxFrameSink.cpp ../TextLayout/FontRegistry.cpp ../TextLayout/TextLayout.cpp ../TextLayout/TextShaping.cpp ../Buffers/BufferRegistry.cpp)
 target_include_directories(AllocBench PRIVATE ".." "../Buffers" "../Core" "../Export" "../Image" "../Offscreen" "../Path" "../Render" "../Scene" "../TextLayout" "../third_party/harfbuzz" "${TGFX_DIR}/include")
 target_link_libraries(AllocBench tgfx)
+
+# Whole-program reads against retained deltas; fixtures come from bench/retained/bench.tsx.
+set(RETAINED_BENCH_ENGINE ../Scene/TgfxScene.cpp ../Path/SvgPath.cpp ../Image/SvgImage.cpp ../Image/ImageRegistry.cpp
+    ../TextLayout/FontRegistry.cpp ../TextLayout/TextLayout.cpp ../TextLayout/TextShaping.cpp ../Path/PathOps.cpp ../Buffers/BufferRegistry.cpp)
+add_executable(RetainedBench RetainedBench.cpp ${RETAINED_BENCH_ENGINE})
+target_include_directories(RetainedBench PRIVATE ".." "../Buffers" "../Core" "../Export" "../Image" "../Offscreen" "../Path" "../Render" "../Scene" "../TextLayout" "../third_party/harfbuzz" "${TGFX_DIR}/include")
+target_link_libraries(RetainedBench tgfx)
+
+# The same harness over another checkout's engine, to time what whole-program reads cost before this change.
+set(TGFXRN_BASELINE_CPP "" CACHE PATH "cpp/ of an engine checkout to benchmark against")
+if(TGFXRN_BASELINE_CPP)
+    set(BASE "${TGFXRN_BASELINE_CPP}")
+    add_executable(RetainedBenchBase RetainedBench.cpp ${BASE}/Scene/TgfxScene.cpp ${BASE}/Path/SvgPath.cpp ${BASE}/Image/SvgImage.cpp ${BASE}/Image/ImageRegistry.cpp
+        ${BASE}/TextLayout/FontRegistry.cpp ${BASE}/TextLayout/TextLayout.cpp ${BASE}/TextLayout/TextShaping.cpp ${BASE}/Path/PathOps.cpp ${BASE}/Buffers/BufferRegistry.cpp)
+    target_compile_definitions(RetainedBenchBase PRIVATE TGFXRN_BASELINE)
+    target_include_directories(RetainedBenchBase PRIVATE "${BASE}" "${BASE}/Buffers" "${BASE}/Core" "${BASE}/Export" "${BASE}/Image" "${BASE}/Offscreen" "${BASE}/Path" "${BASE}/Render" "${BASE}/Scene" "${BASE}/TextLayout" "../third_party/harfbuzz" "${TGFX_DIR}/include")
+    target_link_libraries(RetainedBenchBase tgfx)
+endif()

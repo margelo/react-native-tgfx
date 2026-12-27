@@ -49,6 +49,10 @@ abstract class HybridTgfxViewSpec: HybridView() {
 
   @DoNotStrip
   @Keep
+  abstract fun setRetainedScene(delta: ArrayBuffer, strings: Array<String>, awaitValues: Boolean?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun invalidate(): Unit
 
   @DoNotStrip

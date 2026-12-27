@@ -83,6 +83,27 @@ export declare class TgfxView extends HybridView {
    */
   setScene(scene: ArrayBuffer, strings: string[], awaitValues?: boolean): void
 
+  /**
+   * Change the retained scene: the chunks a commit re-wrote, and the ids it
+   * dropped. Used instead of {@link setScene} by `<Canvas retained>`.
+   *
+   * `delta` is the buffer `compileRetained` writes - see "Retained deltas" in
+   * `packages/tgfx-core/docs/wire-format.md`. Every chunk is one node, with its
+   * children as references, and the engine keeps what it compiled from each:
+   * a chunk this delta does not name stays exactly as it is.
+   *
+   * `strings` is the plain list the delta's chunks index, not a packed table:
+   * each chunk names its own range of it and the engine copies that range.
+   *
+   * Deltas are applied in order and none is dropped. Two that land between
+   * frames are merged, so only a chunk's last version is ever compiled.
+   */
+  setRetainedScene(
+    delta: ArrayBuffer,
+    strings: string[],
+    awaitValues?: boolean
+  ): void
+
   /** Request a repaint. */
   invalidate(): void
 

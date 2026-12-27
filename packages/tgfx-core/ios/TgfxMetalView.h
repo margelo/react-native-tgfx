@@ -20,6 +20,12 @@ FOUNDATION_EXPORT void TgfxSnapshotRelease(void* _Nullable token);
          strings:(NSArray<NSString*>*)strings
      awaitValues:(BOOL)awaitValues;
 
+/// Change the retained scene. `strings` is the plain list the delta's chunks index.
+- (void)setRetainedScene:(const double*)words
+                   count:(NSInteger)count
+                 strings:(NSArray<NSString*>*)strings
+             awaitValues:(BOOL)awaitValues;
+
 - (void)clearScene;
 
 - (void)setOpaqueSurface:(BOOL)opaque;
