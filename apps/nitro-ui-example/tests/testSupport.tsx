@@ -21,11 +21,13 @@ export function Stage({
   canvasRef,
   viewport,
   colorSpace,
+  retained,
 }: {
   children: React.ReactNode;
   canvasRef?: React.Ref<CanvasHandle>;
   viewport?: CanvasProps['viewport'];
   colorSpace?: ColorSpace;
+  retained?: boolean;
 }) {
   const canvas = useRef<CanvasHandle | null>(null);
   useEffect(
@@ -68,6 +70,7 @@ export function Stage({
         opaque
         viewport={viewport}
         colorSpace={colorSpace}
+        retained={retained}
       >
         {children}
       </Canvas>
