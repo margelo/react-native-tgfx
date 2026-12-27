@@ -189,14 +189,27 @@ async function cpuCap() {
 // 0 to skip), for at most --cool-timeout seconds, app stopped.
 const COOL = Number(arg('cool', '0.99'));
 const COOL_TIMEOUT = Number(arg('cool-timeout', '600'));
+// --cool-status <n> also holds each combo until Android's thermal status is n or
+// lower. The cap alone is not enough for a combo that loads two cores for its
+// whole 28 s: on a warm Galaxy M14 the cap lifts seconds after the app stops and
+// comes back down to 50% as soon as the next combo starts.
+const COOL_STATUS = Number(arg('cool-status', '-1'));
+async function thermalStatus() {
+  const out = await adb('shell', 'dumpsys thermalservice | grep "Thermal Status"');
+  const status = Number(out?.match(/Thermal Status: (\d+)/)?.[1]);
+  return Number.isFinite(status) ? status : null;
+}
 async function waitCool() {
-  if (!(COOL > 0)) return;
+  if (!(COOL > 0) && COOL_STATUS < 0) return;
   const since = Date.now();
   for (;;) {
-    const cap = await cpuCap();
-    if (cap == null || cap >= COOL) break;
+    const cap = COOL > 0 ? await cpuCap() : null;
+    const status = COOL_STATUS >= 0 ? await thermalStatus() : null;
+    const capped = cap != null && cap < COOL;
+    const hot = status != null && status > COOL_STATUS;
+    if (!capped && !hot) break;
     if (Date.now() - since > COOL_TIMEOUT * 1000) {
-      console.log(`[bench] still capped at ${(cap * 100).toFixed(0)}% after ${COOL_TIMEOUT}s, running anyway`);
+      console.log(`[bench] still ${capped ? `capped at ${(cap * 100).toFixed(0)}%` : `at thermal status ${status}`} after ${COOL_TIMEOUT}s, running anyway`);
       break;
     }
     lastHeard = Date.now() + 10000;
@@ -270,6 +283,8 @@ function finish(reason) {
       present: bucket.presents.length ? median(bucket.presents) : null,
       js: median(measured.map(t => t.js)),
       ui: median(measured.map(t => t.ui)),
+      commits: median(measured.map(t => t.commits)),
+      ms: median(measured.filter(t => t.commits > 0).map(t => t.ms)),
       cpu: median(bucket.cpu),
       pss: median(bucket.pss) / 1024,
       java: median(bucket.java) / 1024,
@@ -284,11 +299,13 @@ function finish(reason) {
   const lines = [
     `# tgfx vs skia bench (${reason})`,
     '',
-    '| engine · scene · view | Present FPS | UI FPS | JS FPS | CPU % (1 core = 100) | PSS MB | thermal | CPU cap % | ticks |',
-    '|---|---|---|---|---|---|---|---|---|',
+    '| engine · scene · view | Present FPS | UI FPS | JS FPS | commits/s | JS ms/commit | CPU % (1 core = 100) | PSS MB | thermal | CPU cap % | ticks |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map(r =>
-      `| ${r.key} | ${r.present == null ? '?' : r.present.toFixed(1)} | ${r.ui.toFixed(0)} | ${r.js.toFixed(0)} | ${r.cpu.toFixed(0)} | ${r.pss.toFixed(1)} | ${r.thermal ?? '?'} | ${r.cap == null ? '?' : (r.cap * 100).toFixed(0)} | ${r.n} |`
+      `| ${r.key} | ${r.present == null ? '?' : r.present.toFixed(1)} | ${r.ui.toFixed(0)} | ${r.js.toFixed(0)} | ${r.commits.toFixed(0)} | ${r.commits > 0 ? r.ms.toFixed(1) : '-'} | ${r.cpu.toFixed(0)} | ${r.pss.toFixed(1)} | ${r.thermal ?? '?'} | ${r.cap == null ? '?' : (r.cap * 100).toFixed(0)} | ${r.n} |`
     ),
+    '',
+    '`commits/s` and `JS ms/commit` are the React commits of a `ret-*` scene and the JS-thread time of one, from the render of the scene to the program handed to the view.',
     '',
     '`thermal` is the highest Android thermal status (0 none … 3 severe) seen at the start of the combo\'s runs. `CPU cap %` is the lowest scaling_max_freq / cpuinfo_max_freq seen during them: below 100 the kernel was throttling, whatever the status says.',
     '',
@@ -367,11 +384,12 @@ function onLogcat(chunk) {
       execFile('bash', ['-c', `adb exec-out screencap -p > '${shot}'`], () => {});
       continue;
     }
-    const tick = line.match(/\[bench\] tick engine=(\w+) scene=([\w-]+) view=(\w+) js=(\d+) ui=(\d+)/);
+    const tick = line.match(/\[bench\] tick engine=(\w+) scene=([\w-]+) view=(\w+) js=(\d+) ui=(\d+)(?: commits=(\d+) ms=([\d.]+))?/);
     if (tick) {
       const key = `${tick[1]} · ${tick[2]} · ${tick[3]}`;
       const bucket = comboBucket(key);
-      bucket.ticks.push({ js: Number(tick[4]), ui: Number(tick[5]) });
+      // commits/ms: only the ret-* scenes commit from React while they run.
+      bucket.ticks.push({ js: Number(tick[4]), ui: Number(tick[5]), commits: Number(tick[6] ?? 0), ms: Number(tick[7] ?? 0) });
       process.stdout.write(`[bench] ${key} js=${tick[4]} ui=${tick[5]}\n`);
       continue;
     }

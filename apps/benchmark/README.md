@@ -42,6 +42,30 @@ fastest way its API offers for that style:
 `anim-decl` stops at 5,000: at 20,000 the 40,000 mappers measure Reanimated,
 not the engines.
 
+Retained mode (`RetainedScenes.tsx`): whole programs against `<Canvas retained>`.
+The engine `tgfxr` is tgfx with `retained`, and every `ret-*` scene commits from
+React while a UI-thread rotation runs, so the canvas draws at the panel rate and
+Present FPS shows what a commit costs. Neither is in the default matrix:
+
+```sh
+node bench/run.mjs --engines tgfx,tgfxr --scenes ret-select,ret-text,ret-chart,ret-direct \
+  --views surface --order alternate --reps 2 --cool 0.95 --cool-status 1 --cool-timeout 240
+```
+
+| scene | |
+|---|---|
+| `ret-select` | about 2,000 nodes (shapes, paths, texts under 660 transformed groups); the highlighted item moves on every frame |
+| `ret-tap` | the same scene, four commits a second |
+| `ret-all` | the same scene, all 660 shapes change colour on every frame |
+| `ret-noop` | the same scene re-rendered on every frame with nothing changed |
+| `ret-text` | 600 shaped paragraphs; a highlight bar moves on every frame |
+| `ret-chart` | 1,500 lines and 300 paths in a `<Group picture>`; a crosshair moves on every frame |
+| `ret-direct` | 2,000 plain shapes as the canvas's own children; the highlighted one moves on every frame |
+
+`ret-select-idle`, `ret-text-idle`, `ret-chart-idle` and `ret-direct-idle` draw
+the same scenes with no commit: what each costs to draw. The table's
+`commits/s` and `JS ms/commit` columns are filled by these scenes only.
+
 Every scene runs on both Android view kinds (`views`): `surface` (tgfx
 `composite="layer"`, skia `backingView: 'SurfaceView'`) and `texture` (tgfx
 `composite="texture"`, skia `backingView: 'TextureView'`).
@@ -76,6 +100,7 @@ app and the rows stop.
 | `--gap` | `0` | seconds idle between combos, app stopped, so heat from one run is not carried into the next |
 | `--cool` | `0.99` | hold each combo until the kernel's CPU frequency cap (`scaling_max_freq / cpuinfo_max_freq`) is back above this; `0` skips the wait |
 | `--cool-timeout` | `600` | give up waiting after this many seconds and run anyway (the row's `CPU cap %` shows it) |
+| `--cool-status` | off | also hold each combo until Android's thermal status is this or lower; for combos that load the CPU for their whole run, where the cap lifts as soon as the app stops |
 | `--dif` | `on` | `off` runs skia's text scene without `deviceIndependentFonts` |
 | `--imp` | `ui` | `js` drives tgfx's `anim-imp` handles from the JS thread |
 | `--present` | `atrace` | `latency` on Android ≤ 13, where `atrace gfx` has no SurfaceFlinger `queueBuffer` events |

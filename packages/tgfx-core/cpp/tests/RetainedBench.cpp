@@ -257,9 +257,10 @@ int main(int argc, char** argv) {
   // A warm font cache either way; the first text shaped pays for loading the face.
   tgfxrn::FontRegistry::instance().match("Helvetica", 400, false);
   size_t failures = 0;
-  std::printf("scenario,nodes_or_chunks,flat_initial_ms,flat_read_ms,flat_first_frame_ms,"
-              "flat_next_frame_ms,delta_initial_ms,delta_apply_ms,delta_first_frame_ms,"
-              "delta_next_frame_ms,chunks_read_per_commit,pixel_mismatches\n");
+  std::printf(
+      "scenario,nodes_or_chunks,flat_initial_ms,flat_read_ms,flat_first_frame_ms,"
+      "flat_next_frame_ms,delta_initial_ms,delta_apply_ms,delta_first_frame_ms,"
+      "delta_next_frame_ms,chunks_read_per_commit,pixel_mismatches\n");
   for (const auto& path : paths) {
     std::vector<Commit> commits;
     if (!load(path, commits) || commits.empty()) {
