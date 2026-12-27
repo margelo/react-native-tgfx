@@ -393,6 +393,9 @@ export class Scene {
     }
     const { startMapper, stopMapper } = reanimated()
     if (startMapper == null || stopMapper == null) {
+      // A target keeps its last push across setScene and applies it by slot
+      // index, and no mapper will push the new program's values.
+      this.container.pushValues()
       return
     }
     if (this.mapperId != null) {
