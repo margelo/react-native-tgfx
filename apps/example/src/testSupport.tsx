@@ -22,6 +22,7 @@ export function Stage({
   canvasRef,
   viewport,
   colorSpace,
+  retained,
 }: {
   children: React.ReactNode;
   /** Only the readback and hit-test suites need one. */
@@ -30,6 +31,8 @@ export function Stage({
   viewport?: CanvasProps['viewport'];
   /** Only the colour suite needs one. Read once, when the canvas mounts. */
   colorSpace?: ColorSpace;
+  /** Only the retained suite needs one. Read once, when the canvas mounts. */
+  retained?: boolean;
 }) {
   return (
     <View testID={CANVAS_ID} style={{ width: STAGE_SIZE, height: STAGE_SIZE }}>
@@ -40,6 +43,7 @@ export function Stage({
         opaque
         viewport={viewport}
         colorSpace={colorSpace}
+        retained={retained}
       >
         {children}
       </Canvas>

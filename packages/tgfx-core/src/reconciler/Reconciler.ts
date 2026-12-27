@@ -6,6 +6,7 @@ import {
   NoEventPriority,
 } from 'react-reconciler/constants'
 import { TgfxContainer, type CommitListener } from './Container'
+import { propsEqual } from './propsEqual'
 import { createNode, type Node, type NodeTypeName } from './types'
 
 type Instance = Node
@@ -35,6 +36,9 @@ export function shallowEqualProps(
   }
   return true
 }
+
+/// Lets a benchmark put the identity comparison back, to price the difference.
+export const reconcilerOptions = { compareByValue: true }
 
 const hostConfig = {
   supportsMutation: false,
@@ -84,13 +88,20 @@ const hostConfig = {
     newProps: Record<string, unknown>,
     keepChildren: boolean
   ): Instance {
-    if (keepChildren && shallowEqualProps(oldProps, newProps)) {
+    if (
+      keepChildren &&
+      (reconcilerOptions.compareByValue
+        ? propsEqual(oldProps, newProps)
+        : shallowEqualProps(oldProps, newProps))
+    ) {
       return instance
     }
+    // The lineage rides every clone: to a retained canvas this is the same node, changed.
     return {
       type,
       props: newProps,
       children: keepChildren ? [...instance.children] : [],
+      id: instance.id ?? 0,
     }
   },
   cloneHiddenInstance(
@@ -98,7 +109,12 @@ const hostConfig = {
     type: NodeTypeName,
     props: Record<string, unknown>
   ): Instance {
-    return { type, props, children: [...instance.children] }
+    return {
+      type,
+      props,
+      children: [...instance.children],
+      id: instance.id ?? 0,
+    }
   },
   cloneHiddenTextInstance(instance: Instance): Instance {
     return instance

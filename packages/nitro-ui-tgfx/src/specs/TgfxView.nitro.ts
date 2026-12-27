@@ -28,6 +28,12 @@ export interface NativeSnapshot {
 
 export interface TgfxViewMethods {
   setScene(scene: ArrayBuffer, strings: string[], awaitValues?: boolean): void
+  /** `<Canvas retained>`'s deltas. Absent on a native build that predates them. */
+  setRetainedScene?(
+    delta: ArrayBuffer,
+    strings: string[],
+    awaitValues?: boolean
+  ): void
   invalidate(): void
   setValues(values: number[]): void
   bindValues(values: ArrayBuffer): void
@@ -63,6 +69,11 @@ export declare class TgfxView extends View implements TgfxViewProps {
 
   setScene(
     scene: () => ArrayBuffer,
+    strings: string[],
+    awaitValues?: boolean
+  ): void
+  setRetainedScene(
+    delta: () => ArrayBuffer,
     strings: string[],
     awaitValues?: boolean
   ): void

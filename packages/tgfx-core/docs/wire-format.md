@@ -23,6 +23,43 @@ against the live value array each frame. A string word backed by a SharedValue
 is recorded in the string-patch table the same way, resolved against the live
 string array pushed with `setStringValues`.
 
+## Retained deltas
+
+`<Canvas retained>` sends `TgfxView.setRetainedScene` a delta in place of a
+program. `src/compiler/retained.ts` writes it; `RetainedDelta::merge` and
+`SceneRenderer::applyRetained` in `cpp/Scene/TgfxScene.cpp` read it.
+
+    [0]     VERSION
+    [1]     total word count
+    [2]     flags - bit 0: drop every chunk held before reading these
+    [3]     chunk count
+    chunk   id, body words, slot-patch pairs, string-patch pairs,
+            first string, string count
+            body
+            (wordIndex, slotIndex) pairs
+            (wordIndex, stringSlot) pairs
+    last    count, then the ids of the chunks to drop
+
+A chunk is one node in the node stream's own layout, with every child written
+as `Ref` (kind 18) and the child's chunk id rather than the child's words.
+Chunk 0 is the root list: a count and that many references. Patch word indices
+count from the chunk's first body word. A string word indexes the chunk's own
+range of the list sent beside the delta, which is plain - not the packed table
+`setScene` takes.
+
+A delta names only what a commit wrote. The engine re-reads those chunks,
+skips any whose words match what it already holds, and leaves every other node
+as it compiled it: a parsed path, a shaped paragraph and a `picture` recording
+all survive the commit. Deltas are relative, so none is dropped - two staged
+between frames are merged and a chunk's last version wins.
+
+A slot index is stable for as long as any chunk reads it, since an unchanged
+chunk's words are never re-sent to be renumbered. A freed slot goes to the
+next value that needs one.
+
+The flat program is unchanged and `Ref` never appears in it, so this did not
+move `SCENE_VERSION`.
+
 ## Versions
 
 - **6** — shader uniform floats may carry patch entries. The layout is unchanged,

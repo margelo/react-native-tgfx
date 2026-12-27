@@ -56,11 +56,19 @@ export interface Node {
   type: NodeTypeName
   props: Record<string, unknown>
   children: Node[]
+  /**
+   * The node's lineage in a retained canvas: 0 until the retained compiler
+   * first meets it, then the same number across every clone the reconciler
+   * makes of it, so a changed node replaces its own chunk in the native tree
+   * instead of arriving as a stranger. Optional because nodes are also built
+   * by hand - tests, exports - where nothing reads it.
+   */
+  id?: number
 }
 
 export function createNode(
   type: NodeTypeName,
   props: Record<string, unknown>
 ): Node {
-  return { type, props, children: [] }
+  return { type, props, children: [], id: 0 }
 }

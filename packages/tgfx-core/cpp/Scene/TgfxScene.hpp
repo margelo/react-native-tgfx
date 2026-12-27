@@ -2,12 +2,17 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <span>
 #include <string>
+#include <type_traits>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "TextLayout.hpp"
@@ -346,6 +351,100 @@ struct LayerContent {
   float scale = 0;
 };
 
+struct DrawCmd;
+
+/**
+ * A node's children. Held by pointer, so a retained scene can hand one child to
+ * both the tree and its chunk table and re-read it without touching its
+ * siblings, and so reordering a list moves pointers rather than whole nodes.
+ * Iterates and indexes as `DrawCmd&`: a walker never sees the pointers.
+ */
+class CmdList {
+ public:
+  using Ptr = std::shared_ptr<DrawCmd>;
+
+  template <typename Ref>
+  class Iter {
+   public:
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = DrawCmd;
+    using difference_type = std::ptrdiff_t;
+    using pointer = std::remove_reference_t<Ref>*;
+    using reference = Ref;
+
+    Iter() = default;
+    explicit Iter(const Ptr* at) : at_(at) {}
+    Ref operator*() const {
+      return **at_;
+    }
+    pointer operator->() const {
+      return at_->get();
+    }
+    Iter& operator++() {
+      ++at_;
+      return *this;
+    }
+    Iter operator++(int) {
+      Iter before = *this;
+      ++at_;
+      return before;
+    }
+    bool operator==(const Iter& other) const {
+      return at_ == other.at_;
+    }
+    bool operator!=(const Iter& other) const {
+      return at_ != other.at_;
+    }
+
+   private:
+    const Ptr* at_ = nullptr;
+  };
+
+  size_t size() const {
+    return items_.size();
+  }
+  bool empty() const {
+    return items_.empty();
+  }
+  void reserve(size_t count) {
+    items_.reserve(count);
+  }
+  void clear() {
+    items_.clear();
+  }
+  void push_back(Ptr cmd) {
+    items_.push_back(std::move(cmd));
+  }
+  void push_back(DrawCmd&& cmd);
+  DrawCmd& operator[](size_t i) {
+    return *items_[i];
+  }
+  const DrawCmd& operator[](size_t i) const {
+    return *items_[i];
+  }
+  Iter<DrawCmd&> begin() {
+    return Iter<DrawCmd&>(items_.data());
+  }
+  Iter<DrawCmd&> end() {
+    return Iter<DrawCmd&>(items_.data() + items_.size());
+  }
+  Iter<const DrawCmd&> begin() const {
+    return Iter<const DrawCmd&>(items_.data());
+  }
+  Iter<const DrawCmd&> end() const {
+    return Iter<const DrawCmd&>(items_.data() + items_.size());
+  }
+  std::vector<Ptr>& items() {
+    return items_;
+  }
+  const std::vector<Ptr>& items() const {
+    return items_;
+  }
+
+ private:
+  std::vector<Ptr> items_;
+};
+
 struct DrawCmd {
   enum Kind {
     Group,
@@ -380,7 +479,7 @@ struct DrawCmd {
   AnimF lightIntensity;
 
   /// Mask only: the subtree whose alpha or luminance cuts `children` down.
-  std::vector<DrawCmd> maskChildren;
+  CmdList maskChildren;
   bool maskLuminance = false;
 
   /// Group extras: 0 no clip, 1 rect, 2 round rect, 3 path.
@@ -389,6 +488,11 @@ struct DrawCmd {
   bool layer = false;
   /// Group only: record this subtree once and replay it, set only for a static one.
   bool cachePicture = false;
+  /// What the group asked for. `cachePicture` is this minus a dynamic subtree, and a
+  /// retained scene works it out again when a child is re-read under the group.
+  bool wantsPicture = false;
+  /// Retained scenes only: how many nodes deep this subtree goes, itself included.
+  int32_t height = 1;
   /// Filled on the first draw and replayed after, so the recording costs one frame.
   mutable std::shared_ptr<tgfx::Picture> picture;
   /// Group only: behind a pointer so an ungrained group costs one word.
@@ -418,7 +522,7 @@ struct DrawCmd {
   /// Read-time: a <Fill> in this subtree, which has no bounds of its own.
   bool fills = false;
   mutable std::vector<LayerContent> layerContents;
-  std::vector<DrawCmd> children;
+  CmdList children;
 
   tgfx::Path path;
   bool lineAnimated = false;
@@ -461,12 +565,81 @@ struct DrawCmd {
   std::shared_ptr<MeshBufferCmd> meshBuffer;
 };
 
-using Program = std::vector<DrawCmd>;
+inline void CmdList::push_back(DrawCmd&& cmd) {
+  items_.push_back(std::make_shared<DrawCmd>(std::move(cmd)));
+}
+
+using Program = CmdList;
+
+/// The id of the chunk that lists a retained scene's root nodes.
+inline constexpr int32_t kRootChunk = 0;
+
+/// One node of a retained scene as it came off the wire: enough to read it again.
+struct RetainedSource {
+  /// The node's body, then its (wordIndex, slot) pairs, then its (wordIndex, stringSlot) pairs.
+  std::vector<double> words;
+  size_t bodyWords = 0;
+  size_t patchPairs = 0;
+  size_t stringPatchPairs = 0;
+  /// The strings its string words index.
+  std::vector<std::string> strings;
+
+  bool operator==(const RetainedSource& other) const {
+    return bodyWords == other.bodyWords && patchPairs == other.patchPairs &&
+           stringPatchPairs == other.stringPatchPairs && words == other.words &&
+           strings == other.strings;
+  }
+};
+
+/**
+ * Changes to a retained scene, as `compileRetained` in src/compiler/retained.ts
+ * writes them: the chunks a commit re-wrote and the ids it dropped. See
+ * "Retained deltas" in docs/wire-format.md.
+ *
+ * Deltas are cumulative, so none may be skipped - but two that arrive between
+ * frames merge, and then only a chunk's last version is ever compiled.
+ */
+struct RetainedDelta {
+  /// Drop every chunk held before applying this.
+  bool reset = false;
+  std::unordered_map<int32_t, RetainedSource> chunks;
+  std::vector<int32_t> deleted;
+
+  bool empty() const {
+    return !reset && chunks.empty() && deleted.empty();
+  }
+
+  /**
+   * Fold one wire delta in. `words` and `strings` are copied. A malformed
+   * delta is refused whole and leaves this one as it was. `stringSlots`, when
+   * given, collects the string slots the merged chunks read.
+   */
+  bool merge(std::span<const double> words, const std::vector<std::string>& strings,
+             std::vector<int32_t>* stringSlots = nullptr);
+};
 
 class SceneRenderer {
  public:
   void setScene(std::span<const double> words,
                 const std::vector<std::string>& strings);
+
+  /**
+   * Change the retained scene. Only the chunks the delta names are read; a
+   * chunk whose words did not actually change is not read either. Everything
+   * else keeps what it built - parsed paths, shaped text, recorded pictures.
+   * Render thread only, like setScene.
+   */
+  void applyRetained(RetainedDelta delta);
+
+  /// Read every text chunk again: a font landed, and a layout is memoised per typeface.
+  void recompileRetainedText();
+
+  /// Whether the scene is held as retained chunks rather than one program.
+  bool retained() const;
+
+  /// Chunks held, and how many of them applyRetained has read since the last call.
+  size_t retainedChunkCount() const;
+  size_t takeRetainedReads();
 
   /**
    * `stringValues`/`stringGen` back the program's string slots (live text and
@@ -514,6 +687,44 @@ class SceneRenderer {
   bool usesText_ = false;
   bool usesBackdrop_ = false;
   mutable std::mutex programMutex_;
+
+  /// A retained node: its source, what was compiled from it, and where it sits.
+  struct Chunk {
+    RetainedSource source;
+    /// Never replaced once made - a re-read assigns into it - so every parent's pointer stays good.
+    std::shared_ptr<DrawCmd> cmd;
+    std::vector<int32_t> kids;
+    int32_t parent = -1;
+    /// The source is newer than `cmd`.
+    bool pending = false;
+    /// Something in the node's own words resolves per frame, children aside.
+    bool ownDynamic = false;
+    bool images = false;
+    bool text = false;
+    bool backdrop = false;
+    /// The delta that last read it, the one that last read it over an existing node, and
+    /// the one that last refreshed it as an ancestor.
+    uint64_t readAt = 0;
+    uint64_t replacedAt = 0;
+    uint64_t refreshedAt = 0;
+    /// A child came back with a different batch identity: its siblings need clustering again.
+    uint64_t reclusterAt = 0;
+  };
+
+  /// Guarded by programMutex_ against hitTest; otherwise the render thread's own.
+  std::unordered_map<int32_t, Chunk> chunks_;
+  bool retained_ = false;
+  uint64_t deltaSeq_ = 0;
+  size_t imageChunks_ = 0;
+  size_t textChunks_ = 0;
+  size_t backdropChunks_ = 0;
+  size_t retainedReads_ = 0;
+
+  std::shared_ptr<DrawCmd> compileChunk(int32_t id, int depth);
+  void finishRetained(const std::vector<int32_t>& read);
+  void refreshAncestors(int32_t from);
+  void dropChunk(int32_t id);
+  bool readChild(SceneReader& reader, CmdList& into, int index, int depth);
 
   bool readNode(SceneReader& reader, DrawCmd& cmd, int depth);
   bool readNodeFields(SceneReader& reader, DrawCmd& cmd, int depth);

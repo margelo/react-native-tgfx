@@ -120,6 +120,10 @@ The first canvas window drops from **28.4 ms to 11.9 ms** on average.
   <Canvas>{shapes.map((s) => <Star key={s.id} {...s} />)}</Canvas>
   ```
 
+- `<Canvas retained>` (experimental) sends only the nodes a render changed.
+  Without it every changed JSX prop re-uploads the whole scene, and the engine
+  rebuilds each path mask, text layout and `picture` recording on the next
+  frame. Read once, when the canvas mounts.
 - Group same-kind shapes as siblings.
 - Adjacent `<Path>` siblings with the same solid paint draw as one batch. Keep
   the `path` string stable.

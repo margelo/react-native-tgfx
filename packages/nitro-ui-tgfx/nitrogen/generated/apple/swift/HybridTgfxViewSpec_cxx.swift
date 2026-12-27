@@ -164,6 +164,15 @@ public final class HybridTgfxViewSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func setRetainedScene(delta: UnsafeRawPointer, strings: [String], awaitValues: Bool?) -> bridge.Result_void {
+    do {
+      try __implementation.setRetainedScene(delta: delta.load(as: margelo.nitro.tgfx.swift_bridge.Callback_ArrayBuffer.self), strings: strings, awaitValues: awaitValues)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func invalidate() -> bridge.Result_void {
     do {
       try __implementation.invalidate()

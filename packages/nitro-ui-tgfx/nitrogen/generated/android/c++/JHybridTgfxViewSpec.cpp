@@ -43,6 +43,7 @@ namespace margelo::nitro::tgfx {
       clazz.registerHybridProperty("inHierarchy", &JHybridTgfxViewSpec::getInHierarchy, &JHybridTgfxViewSpec::setInHierarchy);
       clazz.registerHybridProperty("opaque", &JHybridTgfxViewSpec::getOpaque, &JHybridTgfxViewSpec::setOpaque);
       clazz.registerHybridMethod("setScene", &JHybridTgfxViewSpec::setScene);
+      clazz.registerHybridMethod("setRetainedScene", &JHybridTgfxViewSpec::setRetainedScene);
       clazz.registerHybridMethod("invalidate", &JHybridTgfxViewSpec::invalidate);
       clazz.registerHybridMethod("setValues", &JHybridTgfxViewSpec::setValues);
       clazz.registerHybridMethod("bindValues", &JHybridTgfxViewSpec::bindValues);
@@ -115,6 +116,10 @@ namespace margelo::nitro::tgfx {
   void JHybridTgfxViewSpec::setScene(const jni::local_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>>& scene, const jni::local_ref<jni::JArrayClass<jni::JString>>& strings, const jni::local_ref<JOptional<jni::JBoolean>>& awaitValues) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>> /* scene */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* strings */, jni::alias_ref<JOptional<jni::JBoolean>> /* awaitValues */)>("setScene");
     __method(_javaPart, CxxPart::getClass(), scene, strings, awaitValues);
+  }
+  void JHybridTgfxViewSpec::setRetainedScene(const jni::local_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>>& delta, const jni::local_ref<jni::JArrayClass<jni::JString>>& strings, const jni::local_ref<JOptional<jni::JBoolean>>& awaitValues) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>> /* delta */, jni::alias_ref<jni::JArrayClass<jni::JString>> /* strings */, jni::alias_ref<JOptional<jni::JBoolean>> /* awaitValues */)>("setRetainedScene");
+    __method(_javaPart, CxxPart::getClass(), delta, strings, awaitValues);
   }
   void JHybridTgfxViewSpec::invalidate() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("invalidate");

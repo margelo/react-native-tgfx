@@ -32,6 +32,7 @@ internal object TgfxNative {
   external fun releaseDetached(handle: Long)
   external fun setPixelRatio(ptr: Long, ratio: Float)
   external fun setScene(ptr: Long, scene: ByteBuffer, strings: Array<String>, awaitValues: Boolean)
+  external fun setRetainedScene(ptr: Long, delta: ByteBuffer, strings: Array<String>, awaitValues: Boolean)
   external fun clearScene(ptr: Long)
   external fun setOpaque(ptr: Long, opaque: Boolean)
   external fun setValues(ptr: Long, values: DoubleArray)

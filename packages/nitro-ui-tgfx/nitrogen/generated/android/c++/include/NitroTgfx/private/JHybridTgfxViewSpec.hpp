@@ -90,6 +90,7 @@ namespace margelo::nitro::tgfx {
   public:
     // Methods
     void setScene(const jni::local_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>>& scene, const jni::local_ref<jni::JArrayClass<jni::JString>>& strings, const jni::local_ref<JOptional<jni::JBoolean>>& awaitValues);
+    void setRetainedScene(const jni::local_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>>& delta, const jni::local_ref<jni::JArrayClass<jni::JString>>& strings, const jni::local_ref<JOptional<jni::JBoolean>>& awaitValues);
     void invalidate();
     void setValues(const jni::local_ref<jni::JArrayDouble>& values);
     void bindValues(const jni::local_ref<JCallback<margelo::nitro::tgfx::JCallback_ArrayBuffer::JavaPart>>& values);

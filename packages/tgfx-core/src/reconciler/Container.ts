@@ -2,6 +2,7 @@
 
 import type { NodeHandle } from '../imperative'
 import { compileScene } from '../compiler/compile'
+import { compileRetained, RetainedScene } from '../compiler/retained'
 import type { MaybeSharedValue } from '../compiler/values'
 import { SceneWriter } from '../compiler/writer'
 import { nodeInternals, type NodeOwner } from '../imperative'
@@ -83,6 +84,13 @@ export class TgfxContainer implements NodeOwner {
   deferReads = false
   /// The last program carries placeholder literals a push has to complete.
   unresolved = false
+  /**
+   * Set by `setRetained`: commits compile into chunks and `onCommit` receives a
+   * delta for `TgfxView.setRetainedScene` rather than a whole program.
+   */
+  retained: RetainedScene | null = null
+  /// The last retained commit changed nothing, so its delta need not be sent.
+  unchanged = false
   private readonly writer = new SceneWriter()
   /// Rebuilt each commit: hit results come back as index paths and need naming.
   refPaths: { path: number[]; ref: NodeHandle }[] = []
@@ -107,6 +115,26 @@ export class TgfxContainer implements NodeOwner {
     this.onCommit = onCommit
   }
 
+  /**
+   * Switch between whole programs and retained deltas. Either way the next
+   * commit carries the whole scene: a retained one with its reset flag set.
+   */
+  setRetained(on: boolean): void {
+    if (on === (this.retained != null)) {
+      return
+    }
+    this.retained = on ? new RetainedScene() : null
+    this.writer.retained = on
+    this.writer.dropSlots()
+    this.lastLiterals = null
+    this.unchanged = false
+  }
+
+  /** A retained canvas's native side holds nothing - a new view - so send it all again. */
+  resync(): void {
+    this.retained?.resync()
+  }
+
   setRootDirect(roots: Node[]): void {
     this.root = roots
     this.redraw()
@@ -121,16 +149,24 @@ export class TgfxContainer implements NodeOwner {
     this.writer.deferUnknown =
       this.deferReads &&
       (globalThis as { _WORKLET?: boolean })._WORKLET !== true
+    const retained = this.retained
     const { buffer, strings, values, stringValues, refs, refPaths } =
-      compileScene(this.root, this.writer, fromReact)
+      retained != null
+        ? compileRetained(this.root, this.writer, retained, fromReact)
+        : compileScene(this.root, this.writer, fromReact)
+    this.unchanged = retained?.empty ?? false
     this.writer.known = null
     this.unresolved = this.writer.unresolved
     this.syncMirror(values)
     // Mutables only: a plain slot is written synchronously on this thread and
     // must be read fresh, and a block slot lives in shared memory anyway.
+    // A retained commit wrote literals only for the chunks it re-wrote, so the
+    // rest keep the one their chunk still carries.
+    const carried = retained != null ? this.lastLiterals : null
     this.lastLiterals = new Map()
     for (let i = 0; i < values.length; i++) {
-      const literal = this.writer.literals[i]
+      const literal =
+        this.writer.literals[i] ?? carried?.get(values[i] as object)
       if (literal !== undefined && isMutable(values[i])) {
         this.lastLiterals.set(values[i] as object, literal)
       }

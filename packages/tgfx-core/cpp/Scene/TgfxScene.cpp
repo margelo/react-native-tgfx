@@ -84,6 +84,15 @@ struct SceneReader {
   /// How much read so far resolves per frame; a group records only if it adds none.
   int dynamic = 0;
 
+  /// Reading one chunk of a retained scene: a child may be a KRef to another chunk.
+  bool refs = false;
+  /// The chunk ids this read referenced, in order.
+  std::vector<int32_t>* kids = nullptr;
+  /// How much of `dynamic` came from referenced children rather than this node's own words.
+  int refDynamic = 0;
+  /// The tallest referenced child.
+  int childHeight = 0;
+
   AnimF nextAnim() {
     AnimF f;
     // Compared as a double: casting a NaN or negative wire value to size_t is UB.
@@ -169,7 +178,9 @@ enum Kind {
   KMask,
   KAtlas,
   KVertices,
-  KBackdrop
+  KBackdrop,
+  /// Retained chunks only: a child held as its own chunk, named by the id that follows.
+  KRef
 };
 
 /// Sampling codes, mirrored from src/compiler/writer.ts.
@@ -770,6 +781,9 @@ const TextLayout& TextCmd::resolve(float size,
 void SceneRenderer::clearCaches() {
   std::lock_guard<std::mutex> lock(programMutex_);
   program_ = nullptr;
+  chunks_.clear();
+  retained_ = false;
+  imageChunks_ = textChunks_ = backdropChunks_ = 0;
 }
 
 std::shared_ptr<tgfx::Shader> SceneRenderer::readShader(SceneReader& r, PaintCmd* out,
@@ -1317,7 +1331,7 @@ bool clusterable(const DrawCmd& cmd, uint64_t* key, tgfx::Rect* bounds) {
 /// every move is between draws that commute; hit-test results cannot change
 /// either, since a point can hit at most one of any pair this separates and
 /// a hit reports each node's declared `index`, not where it lands here.
-void clusterBatchableChildren(std::vector<DrawCmd>& children) {
+void clusterBatchableChildren(CmdList& children) {
   // Too few nodes to fragment into batches worth saving.
   if (children.size() < 8) {
     return;
@@ -1374,14 +1388,31 @@ void clusterBatchableChildren(std::vector<DrawCmd>& children) {
   if (!moved) {
     return;
   }
-  std::vector<DrawCmd> ordered;
-  ordered.reserve(children.size());
+  // Pointers, not nodes: a reorder costs a word per child, whatever a node weighs.
+  auto& items = children.items();
+  std::vector<CmdList::Ptr> ordered;
+  ordered.reserve(items.size());
   for (auto& cluster : clusters) {
     for (size_t index : cluster.members) {
-      ordered.push_back(std::move(children[index]));
+      ordered.push_back(std::move(items[index]));
     }
   }
-  children = std::move(ordered);
+  items = std::move(ordered);
+}
+
+/// Undo a clustering: every child back where it was declared, which `index` records.
+void restoreDeclaredOrder(CmdList& children) {
+  auto& items = children.items();
+  std::vector<CmdList::Ptr> ordered(items.size());
+  for (auto& item : items) {
+    auto at = static_cast<size_t>(item->index);
+    if (item->index < 0 || at >= ordered.size() || ordered[at] != nullptr) {
+      // Not a permutation, so not a list this code clustered: leave it alone.
+      return;
+    }
+    ordered[at] = item;
+  }
+  items = std::move(ordered);
 }
 
 /// Out of line: its four vectors would otherwise sit in every readNode frame, 256 deep.
@@ -1444,6 +1475,43 @@ void clusterBatchableChildren(std::vector<DrawCmd>& children) {
   }
 }
 
+/// One child of a list: read in place, or - in a retained chunk - found by the id it is named by.
+bool SceneRenderer::readChild(SceneReader& r, CmdList& into, int index, int depth) {
+  if (r.refs && r.at < r.words.size() && r.words[r.at] == static_cast<double>(KRef)) {
+    r.at++;
+    int id = r.nextInt();
+    if (!r.ok) {
+      return false;
+    }
+    // Compiled first if this delta re-wrote it too, so the parent reads its new flags.
+    auto child = compileChunk(id, depth + 1);
+    if (child == nullptr) {
+      // Nothing to draw beats refusing the parent: the rest of the scene is still right.
+      TGFXRN_LOGW("retained scene: chunk %d is not held, so it draws nothing", id);
+      child = std::make_shared<DrawCmd>();
+    }
+    child->index = index;
+    if (child->dynamic) {
+      r.dynamic++;
+      r.refDynamic++;
+    }
+    r.childHeight = std::max(r.childHeight, child->height);
+    if (r.kids != nullptr) {
+      r.kids->push_back(id);
+    }
+    into.push_back(std::move(child));
+    return true;
+  }
+  // Built where it will live: a node is about a kilobyte, and this saves moving it.
+  auto child = std::make_shared<DrawCmd>();
+  if (!readNode(r, *child, depth + 1)) {
+    return false;
+  }
+  child->index = index;
+  into.push_back(std::move(child));
+  return true;
+}
+
 bool SceneRenderer::readNode(SceneReader& r, DrawCmd& cmd, int depth) {
   int dynamicBefore = r.dynamic;
   bool ok = readNodeFields(r, cmd, depth);
@@ -1494,7 +1562,8 @@ bool SceneRenderer::readNodeFields(SceneReader& r, DrawCmd& cmd, int depth) {
         int flags = r.nextInt();
         cmd.invertClip = (flags & 2) != 0;
         cmd.layer = (flags & 4) != 0;
-        cmd.cachePicture = (flags & 8) != 0;
+        cmd.wantsPicture = (flags & 8) != 0;
+        cmd.cachePicture = cmd.wantsPicture;
         cmd.preserve3D = (flags & 32) != 0;
         if ((flags & 1) != 0) {
           cmd.clipKind = r.nextInt();
@@ -1557,12 +1626,9 @@ bool SceneRenderer::readNodeFields(SceneReader& r, DrawCmd& cmd, int depth) {
       cmd.children.reserve(boundedCount(r, childCount));
       int dynamicBefore = r.dynamic;
       for (int i = 0; i < childCount && r.ok; i++) {
-        DrawCmd child;
-        if (!readNode(r, child, depth + 1)) {
+        if (!readChild(r, cmd.children, i, depth)) {
           return false;
         }
-        child.index = i;
-        cmd.children.push_back(std::move(child));
       }
       if (cmd.cachePicture && r.dynamic != dynamicBefore) {
         TGFXRN_LOGW(
@@ -1581,22 +1647,18 @@ bool SceneRenderer::readNodeFields(SceneReader& r, DrawCmd& cmd, int depth) {
       int maskCount = r.nextInt();
       cmd.maskChildren.reserve(boundedCount(r, maskCount));
       for (int i = 0; i < maskCount && r.ok; i++) {
-        DrawCmd child;
-        if (!readNode(r, child, depth + 1)) {
+        // Index 0 as before: a mask child is never reported by a hit test.
+        if (!readChild(r, cmd.maskChildren, 0, depth)) {
           return false;
         }
-        cmd.maskChildren.push_back(std::move(child));
       }
       int childCount = r.nextInt();
       cmd.children.reserve(boundedCount(r, childCount));
       int dynamicBefore = r.dynamic;
       for (int i = 0; i < childCount && r.ok; i++) {
-        DrawCmd child;
-        if (!readNode(r, child, depth + 1)) {
+        if (!readChild(r, cmd.children, i, depth)) {
           return false;
         }
-        child.index = i;
-        cmd.children.push_back(std::move(child));
       }
       if (cmd.cachePicture && r.dynamic != dynamicBefore) {
         TGFXRN_LOGW(
@@ -1624,12 +1686,9 @@ bool SceneRenderer::readNodeFields(SceneReader& r, DrawCmd& cmd, int depth) {
       cmd.children.reserve(boundedCount(r, childCount));
       int dynamicBefore = r.dynamic;
       for (int i = 0; i < childCount && r.ok; i++) {
-        DrawCmd child;
-        if (!readNode(r, child, depth + 1)) {
+        if (!readChild(r, cmd.children, i, depth)) {
           return false;
         }
-        child.index = i;
-        cmd.children.push_back(std::move(child));
       }
       if (cmd.cachePicture && r.dynamic != dynamicBefore) {
         TGFXRN_LOGW(
@@ -1962,27 +2021,32 @@ bool childShadersReadImages(const std::vector<ChildShaderCmd>& children) {
   return false;
 }
 
+/// One node's own share, children aside: a retained scene counts these per chunk.
+void nodeDependencies(const DrawCmd& cmd, bool& images, bool& text, bool& backdrop) {
+  if (cmd.kind == DrawCmd::Backdrop) {
+    backdrop = true;
+  }
+  if (cmd.kind == DrawCmd::Image || cmd.kind == DrawCmd::CameraFrame ||
+      cmd.kind == DrawCmd::Atlas || cmd.imageHandle != 0 ||
+      cmd.imageWord.slot >= 0 || cmd.paint.imageShader != nullptr ||
+      (cmd.paint.runtime != nullptr &&
+       childShadersReadImages(cmd.paint.runtime->children)) ||
+      (cmd.paint.blendShader != nullptr &&
+       childShadersReadImages(cmd.paint.blendShader->children))) {
+    images = true;
+  }
+  if (cmd.text != nullptr) {
+    text = true;
+  }
+}
+
 void scanDependencies(const Program& program, bool& images, bool& text,
                       bool& backdrop) {
   for (const auto& cmd : program) {
     if (images && text && backdrop) {
       return;
     }
-    if (cmd.kind == DrawCmd::Backdrop) {
-      backdrop = true;
-    }
-    if (cmd.kind == DrawCmd::Image || cmd.kind == DrawCmd::CameraFrame ||
-        cmd.kind == DrawCmd::Atlas || cmd.imageHandle != 0 ||
-        cmd.imageWord.slot >= 0 || cmd.paint.imageShader != nullptr ||
-        (cmd.paint.runtime != nullptr &&
-         childShadersReadImages(cmd.paint.runtime->children)) ||
-        (cmd.paint.blendShader != nullptr &&
-         childShadersReadImages(cmd.paint.blendShader->children))) {
-      images = true;
-    }
-    if (cmd.text != nullptr) {
-      text = true;
-    }
+    nodeDependencies(cmd, images, text, backdrop);
     scanDependencies(cmd.children, images, text, backdrop);
     scanDependencies(cmd.maskChildren, images, text, backdrop);
   }
@@ -2038,12 +2102,9 @@ void SceneRenderer::setScene(std::span<const double> words,
   int rootCount = reader.nextInt();
   program->reserve(boundedCount(reader, rootCount));
   for (int i = 0; i < rootCount && reader.ok; i++) {
-    DrawCmd cmd;
-    if (!readNode(reader, cmd, 0)) {
+    if (!readChild(reader, *program, i, -1)) {
       break;
     }
-    cmd.index = i;
-    program->push_back(std::move(cmd));
   }
   if (!reader.ok) {
     // A half-read program would draw a truncated scene; keep the previous one.
@@ -2073,6 +2134,422 @@ void SceneRenderer::setScene(std::span<const double> words,
   usesImages_ = images;
   usesText_ = text;
   usesBackdrop_ = backdrop;
+  // A whole program replaces whatever was held as chunks.
+  chunks_.clear();
+  retained_ = false;
+  imageChunks_ = textChunks_ = backdropChunks_ = 0;
+}
+
+namespace {
+
+/// A retained delta's header: version, total words, flags, chunk count.
+constexpr size_t kDeltaHeaderWords = 4;
+/// Per chunk: id, body words, patch pairs, string-patch pairs, first string, string count.
+constexpr size_t kChunkHeaderWords = 6;
+
+/// A wire word as a count or index no greater than `limit`. A NaN, a negative
+/// or an out-of-range JS double is not a size_t, and casting one is undefined.
+bool wireIndex(double v, size_t limit, size_t& out) {
+  if (!std::isfinite(v) || v < 0 || v > static_cast<double>(limit)) {
+    return false;
+  }
+  out = static_cast<size_t>(v);
+  return true;
+}
+
+bool wireId(double v, int32_t& out) {
+  if (!(v >= 0 && v <= static_cast<double>(std::numeric_limits<int32_t>::max()))) {
+    return false;
+  }
+  out = static_cast<int32_t>(v);
+  return static_cast<double>(out) == v;
+}
+
+}  // namespace
+
+bool RetainedDelta::merge(std::span<const double> words,
+                          const std::vector<std::string>& strings,
+                          std::vector<int32_t>* stringSlots) {
+  if (words.size() < kDeltaHeaderWords || words[0] != kSceneVersion) {
+    TGFXRN_LOGW("retained delta has an unexpected header");
+    return false;
+  }
+  size_t total = 0;
+  size_t chunkCount = 0;
+  if (!wireIndex(words[1], words.size(), total) || total < kDeltaHeaderWords ||
+      !wireIndex(words[3], total / kChunkHeaderWords, chunkCount) ||
+      !std::isfinite(words[2])) {
+    TGFXRN_LOGW("retained delta has an unexpected header");
+    return false;
+  }
+  words = words.first(total);
+  bool resets = (static_cast<int64_t>(words[2]) & 1) != 0;
+
+  // Read whole before anything is kept: half a delta would strand the chunks it did not reach.
+  std::vector<std::pair<int32_t, RetainedSource>> read;
+  read.reserve(chunkCount);
+  size_t at = kDeltaHeaderWords;
+  for (size_t i = 0; i < chunkCount; i++) {
+    int32_t id = 0;
+    size_t body = 0;
+    size_t patches = 0;
+    size_t stringPatches = 0;
+    size_t firstString = 0;
+    size_t stringCount = 0;
+    if (at + kChunkHeaderWords > total || !wireId(words[at], id) ||
+        !wireIndex(words[at + 1], total, body) ||
+        !wireIndex(words[at + 2], total, patches) ||
+        !wireIndex(words[at + 3], total, stringPatches) ||
+        !wireIndex(words[at + 4], strings.size(), firstString) ||
+        !wireIndex(words[at + 5], strings.size() - firstString, stringCount)) {
+      TGFXRN_LOGW("retained delta: chunk %zu has a bad header", i);
+      return false;
+    }
+    at += kChunkHeaderWords;
+    size_t span = body + patches * 2 + stringPatches * 2;
+    if (span > total - at) {
+      TGFXRN_LOGW("retained delta: chunk %d is truncated", id);
+      return false;
+    }
+    RetainedSource source;
+    source.bodyWords = body;
+    source.patchPairs = patches;
+    source.stringPatchPairs = stringPatches;
+    source.words.assign(words.begin() + static_cast<std::ptrdiff_t>(at),
+                        words.begin() + static_cast<std::ptrdiff_t>(at + span));
+    source.strings.assign(
+        strings.begin() + static_cast<std::ptrdiff_t>(firstString),
+        strings.begin() + static_cast<std::ptrdiff_t>(firstString + stringCount));
+    read.emplace_back(id, std::move(source));
+    at += span;
+  }
+  size_t deletedCount = 0;
+  if (at >= total || !wireIndex(words[at], total - at - 1, deletedCount)) {
+    TGFXRN_LOGW("retained delta: the dropped-chunk list is truncated");
+    return false;
+  }
+  at++;
+  std::vector<int32_t> dropped;
+  dropped.reserve(deletedCount);
+  for (size_t i = 0; i < deletedCount; i++) {
+    int32_t id = 0;
+    if (!wireId(words[at + i], id)) {
+      TGFXRN_LOGW("retained delta: the dropped-chunk list holds a bad id");
+      return false;
+    }
+    dropped.push_back(id);
+  }
+
+  if (resets) {
+    reset = true;
+    chunks.clear();
+    deleted.clear();
+  }
+  for (int32_t id : dropped) {
+    // A version staged by an earlier delta is not worth compiling just to drop it.
+    chunks.erase(id);
+    deleted.push_back(id);
+  }
+  for (auto& [id, source] : read) {
+    if (stringSlots != nullptr) {
+      size_t first = source.bodyWords + source.patchPairs * 2;
+      for (size_t i = 0; i < source.stringPatchPairs; i++) {
+        int32_t slot = 0;
+        if (wireId(source.words[first + i * 2 + 1], slot)) {
+          stringSlots->push_back(slot);
+        }
+      }
+    }
+    chunks[id] = std::move(source);
+  }
+  return true;
+}
+
+bool SceneRenderer::retained() const {
+  std::lock_guard<std::mutex> lock(programMutex_);
+  return retained_;
+}
+
+size_t SceneRenderer::retainedChunkCount() const {
+  std::lock_guard<std::mutex> lock(programMutex_);
+  return chunks_.size();
+}
+
+size_t SceneRenderer::takeRetainedReads() {
+  std::lock_guard<std::mutex> lock(programMutex_);
+  return std::exchange(retainedReads_, 0);
+}
+
+void SceneRenderer::dropChunk(int32_t id) {
+  auto it = chunks_.find(id);
+  if (it == chunks_.end()) {
+    return;
+  }
+  imageChunks_ -= it->second.images ? 1 : 0;
+  textChunks_ -= it->second.text ? 1 : 0;
+  backdropChunks_ -= it->second.backdrop ? 1 : 0;
+  chunks_.erase(it);
+}
+
+/**
+ * The compiled node for a chunk, reading it first if its source is newer.
+ * A parent reading its children calls this for each, so within one delta a
+ * child is always read before the parent that lists it, whatever order the
+ * delta named them in.
+ */
+std::shared_ptr<DrawCmd> SceneRenderer::compileChunk(int32_t id, int depth) {
+  auto it = chunks_.find(id);
+  if (it == chunks_.end()) {
+    return nullptr;
+  }
+  // No chunk is added or dropped while chunks are being read, so this stays good.
+  Chunk& chunk = it->second;
+  if (!chunk.pending) {
+    return chunk.cmd;
+  }
+  // Cleared first: a chunk that names itself finds what it had rather than recursing.
+  chunk.pending = false;
+  const RetainedSource& source = chunk.source;
+  std::span<const double> words(source.words);
+  size_t patchWords = source.patchPairs * 2;
+  size_t stringPatchWords = source.stringPatchPairs * 2;
+
+  DrawCmd fresh;
+  std::vector<int32_t> kids;
+  bool ownDynamic = false;
+  bool ok = depth <= kMaxNodeDepth &&
+            source.bodyWords + patchWords + stringPatchWords == words.size();
+  if (ok) {
+    SceneReader reader(words.first(source.bodyWords),
+                       words.subspan(source.bodyWords, patchWords),
+                       words.subspan(source.bodyWords + patchWords, stringPatchWords),
+                       source.strings);
+    reader.at = 0;
+    reader.refs = true;
+    reader.kids = &kids;
+    if (id == kRootChunk) {
+      // The root list reads as a bare group: a count, then that many children.
+      fresh.kind = DrawCmd::Group;
+      int count = reader.nextInt();
+      fresh.children.reserve(boundedCount(reader, count));
+      for (int i = 0; i < count && reader.ok; i++) {
+        if (!readChild(reader, fresh.children, i, depth)) {
+          break;
+        }
+      }
+      if (reader.ok) {
+        clusterBatchableChildren(fresh.children);
+      }
+    } else {
+      readNode(reader, fresh, depth);
+    }
+    ok = reader.ok && reader.at == reader.words.size() &&
+         reader.patchAt == reader.patches.size() &&
+         reader.stringPatchAt == reader.stringPatches.size();
+    ownDynamic = reader.dynamic != reader.refDynamic;
+    fresh.height = 1 + reader.childHeight;
+    // drawCmd recurses once per level, so the same ceiling readNode enforces applies to the chain.
+    ok = ok && fresh.height <= kMaxNodeDepth;
+  }
+  if (!ok) {
+    // An empty node, not a refused delta: every other chunk in it is still right.
+    TGFXRN_LOGW("retained scene: chunk %d could not be read, so it draws nothing", id);
+    fresh = DrawCmd();
+    kids.clear();
+    ownDynamic = false;
+  }
+
+  bool images = false;
+  bool text = false;
+  bool backdrop = false;
+  nodeDependencies(fresh, images, text, backdrop);
+  imageChunks_ += (images ? 1 : 0);
+  imageChunks_ -= (chunk.images ? 1 : 0);
+  textChunks_ += (text ? 1 : 0);
+  textChunks_ -= (chunk.text ? 1 : 0);
+  backdropChunks_ += (backdrop ? 1 : 0);
+  backdropChunks_ -= (chunk.backdrop ? 1 : 0);
+  chunk.images = images;
+  chunk.text = text;
+  chunk.backdrop = backdrop;
+  chunk.ownDynamic = ownDynamic;
+
+  if (chunk.cmd != nullptr) {
+    // Siblings were clustered around what this node was. If it batches
+    // differently now, or covers different pixels, that order may no longer commute.
+    uint64_t keyWas = 0;
+    uint64_t keyIs = 0;
+    tgfx::Rect boundsWas = tgfx::Rect::MakeEmpty();
+    tgfx::Rect boundsIs = tgfx::Rect::MakeEmpty();
+    bool was = clusterable(*chunk.cmd, &keyWas, &boundsWas);
+    bool is = clusterable(fresh, &keyIs, &boundsIs);
+    bool moved = was != is ||
+                 (is && (keyWas != keyIs || boundsWas.left != boundsIs.left ||
+                         boundsWas.top != boundsIs.top || boundsWas.right != boundsIs.right ||
+                         boundsWas.bottom != boundsIs.bottom));
+    if (moved) {
+      auto parent = chunks_.find(chunk.parent);
+      if (parent != chunks_.end()) {
+        parent->second.reclusterAt = deltaSeq_;
+      }
+    }
+    fresh.index = chunk.cmd->index;
+    // Assigned into, never replaced: every parent holding this pointer sees the new node.
+    *chunk.cmd = std::move(fresh);
+    chunk.replacedAt = deltaSeq_;
+  } else {
+    chunk.cmd = std::make_shared<DrawCmd>(std::move(fresh));
+  }
+  for (int32_t kid : kids) {
+    auto child = chunks_.find(kid);
+    if (child != chunks_.end()) {
+      child->second.parent = id;
+    }
+  }
+  chunk.kids = std::move(kids);
+  chunk.readAt = deltaSeq_;
+  retainedReads_++;
+  return chunk.cmd;
+}
+
+/**
+ * A chunk was re-read in place under `from`, which was not. Everything above
+ * it derived state from what was there: a recorded picture, a rasterised 3D
+ * layer, whether the subtree is static, how its children were clustered.
+ */
+void SceneRenderer::refreshAncestors(int32_t from) {
+  // Whether the level below came out with different flags; the first always may have.
+  bool recompute = true;
+  for (int32_t id = from; id >= 0;) {
+    auto it = chunks_.find(id);
+    if (it == chunks_.end() || it->second.cmd == nullptr) {
+      return;
+    }
+    Chunk& chunk = it->second;
+    if (chunk.refreshedAt == deltaSeq_ && !recompute) {
+      // An earlier chain already passed through here, after every read was done.
+      return;
+    }
+    chunk.refreshedAt = deltaSeq_;
+    DrawCmd& cmd = *chunk.cmd;
+    cmd.picture = nullptr;
+    cmd.layerContents.clear();
+    if (chunk.reclusterAt == deltaSeq_ && chunk.readAt != deltaSeq_ &&
+        cmd.kind == DrawCmd::Group) {
+      restoreDeclaredOrder(cmd.children);
+      clusterBatchableChildren(cmd.children);
+    }
+    if (recompute) {
+      bool childDynamic = false;
+      bool maskDynamic = false;
+      bool fills = cmd.kind == DrawCmd::Fill;
+      int32_t height = 0;
+      for (const auto& child : cmd.children) {
+        childDynamic = childDynamic || child.dynamic;
+        fills = fills || child.fills;
+        height = std::max(height, child.height);
+      }
+      for (const auto& child : cmd.maskChildren) {
+        maskDynamic = maskDynamic || child.dynamic;
+        height = std::max(height, child.height);
+      }
+      height += 1;
+      bool dynamic = chunk.ownDynamic || childDynamic || maskDynamic;
+      bool cachePicture = cmd.wantsPicture && !childDynamic;
+      recompute = dynamic != cmd.dynamic || fills != cmd.fills ||
+                  cachePicture != cmd.cachePicture || height != cmd.height;
+      cmd.dynamic = dynamic;
+      cmd.fills = fills;
+      cmd.cachePicture = cachePicture;
+      cmd.height = height;
+      if (height > kMaxNodeDepth) {
+        TGFXRN_LOGW("retained scene: chunk %d now nests past %d levels, so it draws nothing",
+                    id, kMaxNodeDepth);
+        cmd.children.clear();
+        cmd.maskChildren.clear();
+        cmd.height = 1;
+      }
+    }
+    id = chunk.parent;
+  }
+}
+
+/// After every pending chunk is read: fix up what sits above the ones read in place, and publish.
+void SceneRenderer::finishRetained(const std::vector<int32_t>& read) {
+  for (int32_t id : read) {
+    auto it = chunks_.find(id);
+    if (it == chunks_.end() || it->second.replacedAt != deltaSeq_) {
+      // A new chunk is only reachable through a parent this delta re-read too.
+      continue;
+    }
+    auto parent = chunks_.find(it->second.parent);
+    if (parent == chunks_.end() || parent->second.readAt == deltaSeq_ ||
+        parent->second.refreshedAt == deltaSeq_) {
+      // Re-read after its children, or already refreshed: its flags are current.
+      // Its own parent is covered by its own turn through this loop.
+      continue;
+    }
+    refreshAncestors(it->second.parent);
+  }
+  auto root = chunks_.find(kRootChunk);
+  if (root != chunks_.end() && root->second.cmd != nullptr) {
+    // Aliased onto the root chunk's children: the list render() walks is the one edited in place.
+    program_ = std::shared_ptr<const Program>(root->second.cmd, &root->second.cmd->children);
+  } else {
+    program_ = nullptr;
+  }
+  usesImages_ = imageChunks_ > 0;
+  usesText_ = textChunks_ > 0;
+  usesBackdrop_ = backdropChunks_ > 0;
+}
+
+void SceneRenderer::applyRetained(RetainedDelta delta) {
+  std::lock_guard<std::mutex> lock(programMutex_);
+  if (delta.reset || !retained_) {
+    chunks_.clear();
+    imageChunks_ = textChunks_ = backdropChunks_ = 0;
+    program_ = nullptr;
+  }
+  retained_ = true;
+  for (int32_t id : delta.deleted) {
+    dropChunk(id);
+  }
+  deltaSeq_++;
+  std::vector<int32_t> pending;
+  pending.reserve(delta.chunks.size());
+  for (auto& [id, source] : delta.chunks) {
+    Chunk& chunk = chunks_[id];
+    if (chunk.cmd != nullptr && !chunk.pending && chunk.source == source) {
+      // Re-sent, not changed: a parent written again only because a child under it was.
+      continue;
+    }
+    chunk.source = std::move(source);
+    chunk.pending = true;
+    pending.push_back(id);
+  }
+  for (int32_t id : pending) {
+    compileChunk(id, 0);
+  }
+  finishRetained(pending);
+}
+
+void SceneRenderer::recompileRetainedText() {
+  std::lock_guard<std::mutex> lock(programMutex_);
+  if (!retained_) {
+    return;
+  }
+  deltaSeq_++;
+  std::vector<int32_t> pending;
+  for (auto& [id, chunk] : chunks_) {
+    if (chunk.text && chunk.cmd != nullptr) {
+      chunk.pending = true;
+      pending.push_back(id);
+    }
+  }
+  for (int32_t id : pending) {
+    compileChunk(id, 0);
+  }
+  finishRetained(pending);
 }
 
 namespace {
@@ -2168,7 +2645,7 @@ void reportHit(const std::vector<int32_t>& path, std::vector<double>& out) {
 }
 
 /// Back to front, so the first hit is the one drawn last; `planesOnly` skips a 3D context's groups.
-void hitWalk(const std::vector<DrawCmd>& nodes, const tgfx::Matrix& parent,
+void hitWalk(const CmdList& nodes, const tgfx::Matrix& parent,
              const tgfx::Point& point, bool precise, std::span<const double> v,
              std::span<const std::string> strings,
              std::span<const uint8_t> pushed, std::vector<int32_t>& path,
@@ -2324,9 +2801,12 @@ std::vector<double> SceneRenderer::hitTest(float x, float y, bool precise,
                                            std::span<const uint8_t> stringPushed,
                                            const tgfx::Matrix& root) {
   std::shared_ptr<const Program> program;
-  {
-    std::lock_guard<std::mutex> lock(programMutex_);
-    program = program_;
+  std::unique_lock<std::mutex> lock(programMutex_);
+  program = program_;
+  // A whole program is immutable once published. A retained one is edited in
+  // place by applyRetained, which takes this lock, so the walk keeps it.
+  if (!retained_) {
+    lock.unlock();
   }
   std::vector<double> out;
   if (program == nullptr) {

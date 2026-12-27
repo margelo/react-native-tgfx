@@ -229,6 +229,23 @@ void TgfxSnapshotRelease(void* token) {
   [self wakeUp];
 }
 
+- (void)setRetainedScene:(const double*)words
+                   count:(NSInteger)count
+                 strings:(NSArray<NSString*>*)strings
+             awaitValues:(BOOL)awaitValues {
+  if (_renderer == nullptr || words == nullptr || count <= 0) {
+    return;
+  }
+  std::vector<std::string> list;
+  list.reserve(strings.count);
+  for (NSString* string in strings) {
+    list.emplace_back(string.UTF8String);
+  }
+  _renderer->setRetainedScene(std::span<const double>(words, static_cast<size_t>(count)),
+                              list, awaitValues == YES);
+  [self wakeUp];
+}
+
 - (void)setOpaqueSurface:(BOOL)opaque {
   self.opaque = opaque;
   [self metalLayer].opaque = opaque;

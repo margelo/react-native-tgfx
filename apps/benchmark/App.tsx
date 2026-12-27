@@ -46,6 +46,7 @@ import {
 
 import { ANIM_SCENES, SkBlobShapes, SkiaAnimScene, TgfxAnimScene, TgfxImperativeView, type View as BackingView } from './AnimScenes';
 import { BG, CX, CY, H, PALETTE, SHAPES, W } from './layout';
+import { RET_SCENES, RetainedBench, retStats } from './RetainedScenes';
 
 // react-native-skia 3.x has one canvas, on Graphite.
 const ENGINES = ['tgfx', 'skia'] as const;
@@ -57,7 +58,9 @@ const SCENES = ['shapes', 'shapes-nodes', 'shapes-atlas', 'images', 'shader', 'p
 // texture: tgfx composite="texture", skia backingView TextureView (its default).
 const VIEWS = ['surface', 'texture'] as const;
 const COMBO_MS = 28_000; // 3s settle + 20s measured (run.mjs trims the settle)
-type Engine = (typeof ENGINES)[number];
+// `tgfxr` is tgfx with `<Canvas retained>`. It and the `ret-*` scenes
+// (RetainedScenes.tsx) run only when the launch URL names them.
+type Engine = (typeof ENGINES)[number] | 'tgfxr';
 type Combo = [Engine, string, BackingView];
 
 // Launch URL picks the matrix: bench://run?engines=skia,tgfx&scenes=paths&views=surface,texture&order=alternate&reps=2&gap=30
@@ -70,14 +73,14 @@ function buildPlan(url: string | null): Combo[] {
   const q = new Map(
     (url?.split('?')[1] ?? '').split('&').map(kv => kv.split('=') as [string, string])
   );
-  const pick = (key: string, all: readonly string[]) => {
+  const pick = (key: string, all: readonly string[], named: readonly string[] = []) => {
     const chosen = (q.get(key) ?? '')
       .split(',')
-      .filter(v => all.includes(v) || (key === 'scenes' && /^paths\d+$/.test(v)));
+      .filter(v => all.includes(v) || named.includes(v) || (key === 'scenes' && /^paths\d+$/.test(v)));
     return chosen.length ? chosen : [...all];
   };
-  const engines = pick('engines', ENGINES) as Engine[];
-  const scenes = pick('scenes', SCENES);
+  const engines = pick('engines', ENGINES, ['tgfxr']) as Engine[];
+  const scenes = pick('scenes', SCENES, RET_SCENES);
   const views = pick('views', VIEWS) as BackingView[];
   const reps = Math.max(1, Number(q.get('reps') ?? 1) || 1);
   // skip=tgfx:anim-imp,skia:text drops engine:scene pairs from every view.
@@ -533,9 +536,13 @@ export default function App() {
   useEffect(() => {
     if (done || cooling) return;
     const timer = setInterval(() => {
-      console.log(`[bench] tick engine=${engine} scene=${scene} view=${view} js=${jsFrames.current} ui=${uiFrames.value}`);
+      // commits/ms: the ret-* scenes' React commits this second and their mean JS time.
+      const ms = retStats.commits > 0 ? retStats.ms / retStats.commits : 0;
+      console.log(`[bench] tick engine=${engine} scene=${scene} view=${view} js=${jsFrames.current} ui=${uiFrames.value} commits=${retStats.commits} ms=${ms.toFixed(2)}`);
       jsFrames.current = 0;
       uiFrames.value = 0;
+      retStats.commits = 0;
+      retStats.ms = 0;
     }, 1000);
     return () => clearInterval(timer);
   }, [engine, scene, view, done, cooling, uiFrames]);
@@ -585,7 +592,9 @@ export default function App() {
   }
   return (
     <View style={styles.root}>
-      {engine === 'tgfx' ? (
+      {isRet(scene) ? (
+        <RetainedBench key={combo} scene={scene} retained={engine === 'tgfxr'} view={view} t={t} />
+      ) : engine === 'tgfx' || engine === 'tgfxr' ? (
         scene === 'anim-imp' ? (
           <TgfxImperativeView
             key={combo}
@@ -599,6 +608,7 @@ export default function App() {
             key={combo}
             style={StyleSheet.absoluteFill}
             opaque
+            retained={engine === 'tgfxr'}
             composite={view === 'texture' ? 'texture' : 'layer'}
           >
             <TgfxFill color={BG} />
@@ -641,6 +651,7 @@ const SK_ANDROID = {
   texture: { backingView: 'TextureView', opaque: true },
 } as const;
 const isAnim = (scene: string) => (ANIM_SCENES as readonly string[]).includes(scene);
+const isRet = (scene: string) => RET_SCENES.includes(scene);
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#101014' },

@@ -22,8 +22,8 @@ import {
   type FlagBlock,
 } from '../reanimated/slotFlags'
 import { TgfxRoot } from '../reconciler/Reconciler'
-import { directNodes } from '../reconciler/directNodes'
-import { createNode, NodeType } from '../reconciler/types'
+import { directNodes, reuseNodes } from '../reconciler/directNodes'
+import { createNode, NodeType, type Node } from '../reconciler/types'
 import type {
   HitTestResult,
   CanvasProps,
@@ -41,6 +41,20 @@ import {
 } from '#tgfx/view'
 
 let warnedNoDriver = false
+let warnedNoRetained = false
+
+/**
+ * The retained entry point, as a view may or may not have it: a framework
+ * package whose native side predates it still type-checks, and falls back to
+ * whole programs at run time.
+ */
+interface RetainedTarget {
+  setRetainedScene?(
+    delta: ArrayBuffer,
+    strings: string[],
+    awaitValues?: boolean
+  ): void
+}
 
 /**
  * The `fonts` prop's gate: children are withheld until every face registers,
@@ -175,6 +189,7 @@ export function Canvas({
   colorSpace = 'srgb',
   viewport,
   fonts,
+  retained = false,
   ref,
   ...viewProps
 }: CanvasProps): React.ReactElement {
@@ -203,6 +218,8 @@ export function Canvas({
   const prevGens = useRef<MaybeSharedValue<unknown>[]>([])
   const sentStrings = useRef<string[]>([])
   const hybridRef = useRef<((ref: TgfxViewRef) => void) | null>(null)
+  // The direct path's last tree, which a retained canvas builds the next one against.
+  const directRoots = useRef<Node[]>([])
 
   if (hybridRef.current == null) {
     hybridRef.current = (ref: TgfxViewRef) => {
@@ -218,7 +235,30 @@ export function Canvas({
       sentViewport.current = [zoom, x, y]
       ref.setViewport?.([zoom, x, y])
       sentStrings.current = []
-      if (scene.current != null) {
+      const container = rootRef.current?.container
+      if (
+        container?.retained != null &&
+        (ref as RetainedTarget).setRetainedScene == null
+      ) {
+        // A JS bundle newer than the native binary: whole programs still work.
+        if (!warnedNoRetained) {
+          warnedNoRetained = true
+          console.warn(
+            '[tgfx] <Canvas retained> needs a native build that has setRetainedScene; this one does not, so the canvas sends whole programs. Rebuild the app.'
+          )
+        }
+        container.setRetained(false)
+        if (scene.current != null) {
+          // Compiles a whole program and sends it through the commit listener.
+          container.recompile()
+        }
+      } else if (container?.retained != null) {
+        if (scene.current != null) {
+          // This view holds no chunks, whatever the last one held: send them all.
+          container.resync()
+          container.recompile()
+        }
+      } else if (scene.current != null) {
         const strings = scene.current.strings
         ref.setScene(
           scene.current.buffer,
@@ -226,8 +266,10 @@ export function Canvas({
           scene.current.awaitValues
         )
         sentStrings.current = strings.slice()
+      }
+      if (scene.current != null) {
         // A write before the view existed only moved its slot; the program carries the literals.
-        rootRef.current?.container.pushValues()
+        container?.pushValues()
       }
       setView(ref)
     }
@@ -285,9 +327,19 @@ export function Canvas({
   if (rootRef.current == null) {
     // Straight to the hybrid object: as a prop it would ride a React and a Fabric commit per frame.
     rootRef.current = new TgfxRoot((buffer, strings, vals, stringVals) => {
-      const awaitValues = rootRef.current?.container.unresolved ?? false
+      const container = rootRef.current?.container
+      const awaitValues = container?.unresolved ?? false
       scene.current = { buffer, strings, awaitValues }
-      if (viewRef.current != null) {
+      if (container?.retained != null) {
+        // A delta: only the chunks this commit changed, each with its own strings.
+        if (viewRef.current != null && !container.unchanged) {
+          ;(viewRef.current as RetainedTarget).setRetainedScene?.(
+            buffer,
+            strings,
+            awaitValues
+          )
+        }
+      } else if (viewRef.current != null) {
         viewRef.current.setScene(
           buffer,
           packStringTable(sentStrings.current, strings),
@@ -310,6 +362,8 @@ export function Canvas({
         setGens(prevGens.current)
       }
     })
+    // Read once: the engine's tree and the compiler's record of it start together.
+    rootRef.current.container.setRetained(retained)
     // With a driver to push them, a commit never reads animating values across runtimes.
     rootRef.current.container.deferReads = AnimationDriver != null
     rootRef.current.container.onValues = (vals) =>
@@ -411,9 +465,17 @@ export function Canvas({
       if (background !== undefined) {
         direct.unshift(createNode(NodeType.Fill, { color: background }))
       }
-      root.setDirect(direct)
+      // Retained: a node that did not change goes back in as the object it was,
+      // which is all the compiler needs to skip it and everything under it.
+      const roots =
+        root.container.retained != null
+          ? reuseNodes(direct, directRoots.current)
+          : direct
+      directRoots.current = roots
+      root.setDirect(roots)
       return
     }
+    directRoots.current = []
     root.render(<>{scened}</>)
   }, [shown, background, scened])
 

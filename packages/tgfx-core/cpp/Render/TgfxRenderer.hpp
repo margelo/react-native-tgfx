@@ -57,6 +57,16 @@ class TgfxRenderer {
                 const std::vector<std::string>& packedStrings,
                 bool awaitValues = false);
 
+  /**
+   * Stage a retained delta: the chunks that changed and the ids that went away.
+   * Unlike setScene a staged delta is never replaced by the next one, only
+   * merged with it, since each is relative to the one before. `strings` is the
+   * plain list the delta's chunks index into.
+   */
+  void setRetainedScene(std::span<const double> words,
+                        const std::vector<std::string>& strings,
+                        bool awaitValues = false);
+
   void clearScene();
 
   void setOpaque(bool opaque);
@@ -155,6 +165,11 @@ class TgfxRenderer {
   std::shared_ptr<const StringTable> strings_ = std::make_shared<StringTable>();
   uint64_t stringsHash_ = hashStrings({});
   bool scenePending_ = false;
+  /// Every delta staged since the render thread last took one, folded together.
+  RetainedDelta pendingDelta_;
+  bool deltaPending_ = false;
+  /// Render thread only: the drawn scene is held as chunks, not as drawScene_.
+  bool drawRetained_ = false;
   /// The staged program waits for a push newer than valuesGen_ was at setScene.
   bool sceneAwaitsValues_ = false;
   uint64_t sceneAwaitGen_ = 0;
